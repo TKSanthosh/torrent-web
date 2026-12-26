@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"sort"
@@ -31,10 +32,10 @@ import (
 var indexHTML []byte
 
 const (
-	appVersion              = "1.0.0"
-	defaultMetadataTimeout  = 45
-	minMetadataTimeout      = 5
-	maxMetadataTimeout      = 3600
+	appVersion             = "1.0.0"
+	defaultMetadataTimeout = 3600
+	minMetadataTimeout     = 5
+	maxMetadataTimeout     = 86400
 )
 
 var defaultTrackers = []string{
@@ -231,6 +232,7 @@ func (s *appServer) routes() http.Handler {
 	mux.HandleFunc("POST /api/torrents/{id}/pause", s.handlePause)
 	mux.HandleFunc("POST /api/torrents/{id}/resume", s.handleResume)
 	mux.HandleFunc("POST /api/torrents/{id}/retry", s.handleRetry)
+	mux.HandleFunc("POST /api/torrents/{id}/vlc", s.handleOpenVLC)
 	mux.HandleFunc("DELETE /api/torrents/{id}", s.handleDelete)
 	return mux
 }
@@ -638,6 +640,67 @@ func (s *appServer) handleRetry(w http.ResponseWriter, r *http.Request) {
 
 	go s.resolveAndStart(entry, uri, timeoutSecs, ctx)
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *appServer) handleOpenVLC(w http.ResponseWriter, r *http.Request) {
+	entry, ok := s.lookupEntry(w, r)
+	if !ok {
+		return
+	}
+	entry.mu.Lock()
+	t := entry.t
+	entry.mu.Unlock()
+	if t == nil || t.Info() == nil {
+		writeError(w, http.StatusNotFound, "media file not ready yet")
+		return
+	}
+
+	videoExts := map[string]bool{".mkv": true, ".mp4": true, ".avi": true, ".mov": true, ".webm": true, ".m4v": true, ".ts": true, ".flv": true}
+	var bestVideo, bestAny string
+	var bestVideoLen, bestAnyLen int64
+	for _, f := range t.Files() {
+		full := filepath.Join(s.downloadDir, f.Path())
+		if _, err := os.Stat(full); err != nil {
+			continue
+		}
+		ext := strings.ToLower(filepath.Ext(f.Path()))
+		if videoExts[ext] && f.Length() > bestVideoLen {
+			bestVideo = full
+			bestVideoLen = f.Length()
+		}
+		if f.Length() > bestAnyLen {
+			bestAny = full
+			bestAnyLen = f.Length()
+		}
+	}
+	chosen := bestVideo
+	if chosen == "" {
+		chosen = bestAny
+	}
+	if chosen == "" {
+		writeError(w, http.StatusNotFound, "media file not created on disk yet")
+		return
+	}
+
+	candidates := []string{
+		`C:\Program Files\VideoLAN\VLC\vlc.exe`,
+		`C:\Program Files (x86)\VideoLAN\VLC\vlc.exe`,
+	}
+	var cmd *exec.Cmd
+	for _, p := range candidates {
+		if _, err := os.Stat(p); err == nil {
+			cmd = exec.Command(p, chosen)
+			break
+		}
+	}
+	if cmd == nil {
+		cmd = exec.Command("cmd", "/C", "start", "", chosen)
+	}
+	if err := cmd.Start(); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "launched", "path": chosen})
 }
 
 func (s *appServer) handleDelete(w http.ResponseWriter, r *http.Request) {

@@ -349,6 +349,14 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      display: block;
+      text-decoration: none;
+    }
+    @media (hover: hover) {
+      .torrent-title.playable:hover {
+        color: var(--blue-bright);
+        text-decoration: underline;
+      }
     }
     .error-msg {
       color: var(--red);
@@ -506,7 +514,7 @@
         <span class="card-title">Preferences</span>
         <div class="setting-row">
           <label for="meta-timeout">Metadata timeout (s)</label>
-          <input id="meta-timeout" type="number" min="5" max="3600" value="45" />
+          <input id="meta-timeout" type="number" min="5" max="86400" value="3600" />
         </div>
         <div class="setting-row">
           <label for="ul-limit">Upload cap</label>
@@ -667,7 +675,7 @@
       const uri = input.value.trim();
       if (!uri) return;
       const timeoutEl = document.getElementById('meta-timeout');
-      const timeoutVal = Math.min(3600, Math.max(5, parseInt(timeoutEl.value, 10) || 45));
+      const timeoutVal = Math.min(86400, Math.max(5, parseInt(timeoutEl.value, 10) || 3600));
       timeoutEl.value = String(timeoutVal);
       btn.disabled = true;
       try {
@@ -699,6 +707,18 @@
         document.getElementById('file-input').value = '';
         showToast('Added ' + file.name);
         await refresh();
+      } catch (e) {
+        showToast('Error: ' + e.message);
+      }
+    }
+
+    async function openInVlc(id) {
+      try {
+        const res = await fetch(`/api/torrents/${id}/vlc`, { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Could not open in VLC');
+        const fileName = String(data.path || '').split(/[\\/]/).pop();
+        showToast(`Opening in VLC: ${fileName}`);
       } catch (e) {
         showToast('Error: ' + e.message);
       }
@@ -757,10 +777,13 @@
         const label = t.finished && t.state === 'live' ? 'seeding' : t.state;
         const peersText = `${t.peers_live} (${t.peers_seeders}s) / ${t.peers_seen}`;
         const etaText = t.finished ? 'Done' : (t.eta || '—');
+        const canPlay = t.total_bytes > 0 && t.state !== 'error';
         return `
           <tr>
             <td class="name-cell" title="${esc(t.name)}">
-              <div class="torrent-title">${esc(t.name)}</div>
+              ${canPlay
+                ? `<a href="#" class="torrent-title playable" title="Click to open in VLC" onclick="event.preventDefault(); openInVlc(${t.id})">${esc(t.name)}</a>`
+                : `<div class="torrent-title">${esc(t.name)}</div>`}
               ${t.error ? `<small class="error-msg">${esc(t.error)}</small>` : ''}
             </td>
             <td class="num" data-label="Size">${fmtBytes(t.total_bytes)}</td>
@@ -779,6 +802,7 @@
             <td class="num" data-label="Up">${fmtBytes(t.upload_speed_bps)}/s</td>
             <td class="actions-td">
               <div class="actions">
+                ${canPlay ? `<button class="sm secondary" title="Open in VLC" onclick="openInVlc(${t.id})">VLC</button>` : ''}
                 ${t.state === 'error'
                   ? `<button class="sm" onclick="action(${t.id}, 'retry')">Retry</button>
                      <button class="sm danger" onclick="action(${t.id}, 'delete')">Cancel</button>`

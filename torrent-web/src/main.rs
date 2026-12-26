@@ -27,9 +27,9 @@ use tokio::sync::RwLock;
 use tower_http::cors::CorsLayer;
 
 const INDEX_HTML: &str = include_str!("index.html");
-const DEFAULT_METADATA_TIMEOUT_SECS: u64 = 45;
+const DEFAULT_METADATA_TIMEOUT_SECS: u64 = 3600;
 const MIN_METADATA_TIMEOUT_SECS: u64 = 5;
-const MAX_METADATA_TIMEOUT_SECS: u64 = 3600;
+const MAX_METADATA_TIMEOUT_SECS: u64 = 86400;
 
 #[derive(Clone)]
 struct PendingTorrent {
@@ -465,6 +465,103 @@ async fn retry_torrent(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[derive(Serialize)]
+struct LaunchResponse {
+    status: &'static str,
+    path: String,
+}
+
+fn pick_primary_media_path(base_dir: &std::path::Path, handle: &librqbit::ManagedTorrent) -> Option<PathBuf> {
+    let video_exts = ["mkv", "mp4", "avi", "mov", "webm", "m4v", "ts", "flv"];
+    let mut best_video: Option<(u64, PathBuf)> = None;
+    let mut best_any: Option<(u64, PathBuf)> = None;
+
+    let _ = handle.with_metadata(|meta| {
+        for fd in meta.info.iter_file_details() {
+            let rel = fd.filename.to_pathbuf();
+            let full = base_dir.join(&rel);
+            if !full.exists() {
+                continue;
+            }
+            let is_video = rel
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(|e| video_exts.contains(&e.to_ascii_lowercase().as_str()))
+                .unwrap_or(false);
+            if is_video && best_video.as_ref().is_none_or(|(sz, _)| fd.len > *sz) {
+                best_video = Some((fd.len, full.clone()));
+            }
+            if best_any.as_ref().is_none_or(|(sz, _)| fd.len > *sz) {
+                best_any = Some((fd.len, full));
+            }
+        }
+    });
+
+    best_video.or(best_any).map(|(_, p)| p)
+}
+
+fn launch_in_vlc(path: &std::path::Path) -> anyhow::Result<()> {
+    #[cfg(target_os = "windows")]
+    {
+        let candidates = [
+            r"C:\Program Files\VideoLAN\VLC\vlc.exe",
+            r"C:\Program Files (x86)\VideoLAN\VLC\vlc.exe",
+        ];
+        if let Some(vlc) = candidates.iter().find(|p| std::path::Path::new(p).exists()) {
+            std::process::Command::new(vlc).arg(path).spawn()?;
+            return Ok(());
+        }
+        if std::process::Command::new("vlc").arg(path).spawn().is_ok() {
+            return Ok(());
+        }
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", &path.to_string_lossy()])
+            .spawn()?;
+        Ok(())
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if std::process::Command::new("open")
+            .args(["-a", "VLC"])
+            .arg(path)
+            .spawn()
+            .is_ok()
+        {
+            return Ok(());
+        }
+        std::process::Command::new("open").arg(path).spawn()?;
+        return Ok(());
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        if std::process::Command::new("vlc").arg(path).spawn().is_ok() {
+            return Ok(());
+        }
+        std::process::Command::new("xdg-open").arg(path).spawn()?;
+        Ok(())
+    }
+}
+
+async fn open_in_vlc(
+    State(state): State<AppState>,
+    Path(id): Path<usize>,
+) -> Result<Json<LaunchResponse>, AppError> {
+    let handle = state
+        .session
+        .get(TorrentIdOrHash::Id(id))
+        .ok_or_else(|| AppError::not_found("torrent not found"))?;
+
+    let target = pick_primary_media_path(&state.download_dir, &handle)
+        .ok_or_else(|| AppError::not_found("media file not created on disk yet"))?;
+
+    launch_in_vlc(&target).map_err(AppError::internal)?;
+
+    Ok(Json(LaunchResponse {
+        status: "launched",
+        path: target.display().to_string(),
+    }))
+}
+
 async fn delete_torrent(
     State(state): State<AppState>,
     Path(id): Path<usize>,
@@ -519,6 +616,7 @@ fn build_router(state: AppState) -> Router {
         .route("/api/torrents/{id}/pause", post(pause_torrent))
         .route("/api/torrents/{id}/resume", post(resume_torrent))
         .route("/api/torrents/{id}/retry", post(retry_torrent))
+        .route("/api/torrents/{id}/vlc", post(open_in_vlc))
         .route("/api/torrents/{id}", delete(delete_torrent))
         .layer(DefaultBodyLimit::max(32 * 1024 * 1024))
         .layer(CorsLayer::permissive())

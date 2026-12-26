@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import multer from 'multer';
@@ -62,8 +63,8 @@ export function formatDurationMs(ms) {
 
 function clampTimeoutSecs(raw) {
   const n = Number(raw);
-  if (!Number.isFinite(n)) return 45;
-  return Math.min(3600, Math.max(5, Math.floor(n)));
+  if (!Number.isFinite(n)) return 3600;
+  return Math.min(86400, Math.max(5, Math.floor(n)));
 }
 
 function countSeeders(torrent) {
@@ -347,6 +348,46 @@ export function createTorrentServer({
     });
     attachEntryListeners(entry, torrent, timeoutMs);
     return res.status(204).end();
+  });
+
+  app.post('/api/torrents/:id/vlc', (req, res) => {
+    const id = Number(req.params.id);
+    const entry = entries.get(id);
+    const t = entry?.torrent;
+    if (!entry || !t || !t.files?.length) {
+      return res.status(404).json({ error: 'media file not ready yet' });
+    }
+    const videoExts = new Set(['.mkv', '.mp4', '.avi', '.mov', '.webm', '.m4v', '.ts', '.flv']);
+    let bestVideo = null;
+    let bestAny = null;
+    for (const f of t.files) {
+      const full = path.join(downloadDir, f.path);
+      if (!fs.existsSync(full)) continue;
+      const ext = path.extname(f.name).toLowerCase();
+      if (videoExts.has(ext) && (!bestVideo || f.length > bestVideo.length)) {
+        bestVideo = { length: f.length, full };
+      }
+      if (!bestAny || f.length > bestAny.length) {
+        bestAny = { length: f.length, full };
+      }
+    }
+    const chosen = bestVideo || bestAny;
+    if (!chosen) {
+      return res.status(404).json({ error: 'media file not created on disk yet' });
+    }
+    const vlcCandidates = [
+      'C:\\Program Files\\VideoLAN\\VLC\\vlc.exe',
+      'C:\\Program Files (x86)\\VideoLAN\\VLC\\vlc.exe',
+    ];
+    const vlcExe = vlcCandidates.find((p) => fs.existsSync(p));
+    if (vlcExe) {
+      spawn(vlcExe, [chosen.full], { detached: true, stdio: 'ignore' }).unref();
+    } else if (process.platform === 'win32') {
+      spawn('cmd', ['/c', 'start', '', chosen.full], { detached: true, stdio: 'ignore' }).unref();
+    } else {
+      spawn('vlc', [chosen.full], { detached: true, stdio: 'ignore' }).unref();
+    }
+    return res.json({ status: 'launched', path: chosen.full });
   });
 
   app.delete('/api/torrents/:id', (req, res) => {
