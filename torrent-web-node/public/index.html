@@ -3,60 +3,64 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TorrentWeb — Fast Node.js BitTorrent Client</title>
+  <title>TorrentWeb — Node.js Swarm Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #090d16;
-      --bg-glow: radial-gradient(circle at 15% 0%, rgba(59, 130, 246, 0.14), transparent 45%),
-                 radial-gradient(circle at 85% 10%, rgba(16, 185, 129, 0.1), transparent 40%);
-      --surface: rgba(19, 25, 39, 0.88);
-      --surface-solid: #131927;
-      --surface-2: #1b2336;
-      --surface-hover: #222c44;
-      --border: rgba(148, 163, 184, 0.14);
-      --border-strong: rgba(148, 163, 184, 0.25);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-2: #6366f1;
+      --bg: #07090d;
+      --surface: #0e131c;
+      --surface-2: #151c28;
+      --surface-hover: #1c2536;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #eef2f7;
+      --muted: #7f8ca3;
+      --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.14);
       --green: #10b981;
-      --yellow: #f59e0b;
-      --red: #ef4444;
-      --radius: 14px;
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --green-dim: rgba(16, 185, 129, 0.15);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.15);
+      --red: #ff4d4f;
+      --red-dim: rgba(255, 77, 79, 0.15);
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { color-scheme: dark; }
     body {
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: var(--bg);
-      background-image: var(--bg-glow);
-      background-attachment: fixed;
+      font-family: var(--sans);
+      background: var(--bg);
       color: var(--text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    /* Header */
+    /* Top Bar */
     header {
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(9, 13, 22, 0.78);
+      background: rgba(7, 9, 13, 0.82);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
-      padding: 14px 24px;
     }
     .header-inner {
-      max-width: 1280px;
+      max-width: 1320px;
       margin: 0 auto;
+      padding: 12px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
       flex-wrap: wrap;
     }
     .brand {
@@ -64,28 +68,35 @@
       align-items: center;
       gap: 10px;
       font-weight: 700;
-      font-size: 1.15rem;
+      font-size: 1.08rem;
       letter-spacing: -0.02em;
     }
-    .logo-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--cyan-dim);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      color: var(--cyan);
       display: grid;
       place-items: center;
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
       flex-shrink: 0;
     }
-    .badge {
-      font-size: 0.7rem;
-      background: rgba(59, 130, 246, 0.14);
-      color: #60a5fa;
-      border: 1px solid rgba(59, 130, 246, 0.32);
-      padding: 2px 9px;
-      border-radius: 999px;
+    .engine-tag {
+      font-family: var(--mono);
+      font-size: 0.72rem;
       font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--cyan);
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
     .conn-pill {
       display: inline-flex;
@@ -93,91 +104,178 @@
       gap: 7px;
       font-size: 0.8rem;
       font-weight: 600;
-      padding: 5px 12px;
+      padding: 5px 11px;
       border-radius: 999px;
-      background: var(--surface-2);
+      background: var(--surface);
       border: 1px solid var(--border);
       color: var(--green);
     }
     .conn-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: currentColor;
       box-shadow: 0 0 8px currentColor;
     }
 
-    /* Main Container */
+    /* Main Layout */
     main {
       flex: 1;
-      max-width: 1280px;
+      max-width: 1320px;
       width: 100%;
       margin: 0 auto;
-      padding: 24px 20px 40px;
+      padding: 20px 20px 44px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
 
-    /* KPI Cards */
-    .kpi-grid {
+    /* 3D Hero Stage */
+    .hero-stage {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+      align-items: stretch;
     }
-    @media (max-width: 960px) {
-      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 940px) {
+      .hero-stage { grid-template-columns: 1fr; }
     }
-    @media (max-width: 520px) {
-      .kpi-grid { grid-template-columns: 1fr; }
-    }
-    .kpi-card {
-      background: var(--surface);
+
+    .swarm-viewport {
+      position: relative;
+      min-height: 250px;
+      background: radial-gradient(circle at 50% 50%, rgba(0, 229, 255, 0.08), transparent 68%), var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 15px 18px;
-      box-shadow: var(--shadow);
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: grab;
+    }
+    .swarm-viewport:active { cursor: grabbing; }
+    #swarm-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 250px;
+    }
+    .swarm-overlay {
+      position: absolute;
+      inset: 14px;
+      pointer-events: none;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      justify-content: space-between;
+    }
+    .swarm-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .swarm-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(7, 9, 13, 0.65);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+    }
+    .swarm-toggle {
+      pointer-events: auto;
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(7, 9, 13, 0.72);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+    .swarm-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .swarm-legend {
+      display: flex;
+      gap: 12px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      background: rgba(7, 9, 13, 0.65);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+    .dot-inline {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+
+    /* Telemetry Grid */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 500px) {
+      .telemetry-grid { grid-template-columns: 1fr; }
+    }
+    .metric-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
       min-width: 0;
     }
-    .kpi-label {
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+    .metric-tile.wide { grid-column: 1 / -1; }
+    .metric-label {
+      font-size: 0.78rem;
       color: var(--muted);
-      font-weight: 600;
+      font-weight: 500;
     }
-    .kpi-value {
-      font-size: 1.35rem;
-      font-weight: 700;
+    .metric-value {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.48rem;
+      font-weight: 600;
       letter-spacing: -0.02em;
       color: var(--text);
+    }
+    .metric-value.dl { color: var(--cyan); }
+    .metric-value.ul { color: var(--green); }
+    .metric-value.path {
+      font-family: var(--sans);
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: #cbd5e1;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .kpi-value.dl { color: #60a5fa; }
-    .kpi-value.ul { color: #34d399; }
-    .kpi-value.path { font-size: 0.9rem; font-weight: 600; margin-top: 4px; color: #cbd5e1; }
 
-    /* Add Card */
-    .card {
+    /* Concentric Input Shell: outer radius 16px = 10px inner + 6px padding */
+    .command-shell {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-      box-shadow: var(--shadow);
+      border-radius: 16px;
+      padding: 6px;
     }
-    .add-panel {
+    .add-row {
       display: grid;
       grid-template-columns: 1fr auto auto;
-      gap: 10px;
+      gap: 6px;
       align-items: center;
     }
     @media (max-width: 720px) {
-      .add-panel { grid-template-columns: 1fr; }
+      .add-row { grid-template-columns: 1fr; }
     }
     input[type="text"], input[type="search"], input[type="number"], select {
       background: var(--surface-2);
@@ -185,73 +283,79 @@
       color: var(--text);
       border-radius: 10px;
       font-size: 0.9rem;
+      font-family: inherit;
       outline: none;
       transition: border-color 0.15s, box-shadow 0.15s;
     }
-    input[type="text"]:focus, input[type="search"]:focus, input[type="number"]:focus, select:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    input:focus-visible, select:focus-visible, button:focus-visible, .file-btn:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
     }
     #magnet-input {
       width: 100%;
       padding: 11px 14px;
     }
+
     button, .file-btn {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff;
-      border: none;
+      background: var(--cyan);
+      color: #041017;
+      border: 1px solid transparent;
       padding: 11px 18px;
       border-radius: 10px;
-      font-size: 0.88rem;
+      font-size: 0.875rem;
       font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 7px;
-      transition: transform 0.1s, opacity 0.15s, filter 0.15s;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s, opacity 0.15s;
       white-space: nowrap;
     }
-    button:hover, .file-btn:hover { filter: brightness(1.08); }
+    @media (hover: hover) {
+      button:hover, .file-btn:hover { background: #4beeff; }
+      button.secondary:hover, .file-btn.secondary:hover { background: var(--surface-hover); }
+      button.danger:hover { background: rgba(255, 77, 79, 0.24); }
+      .tab:hover { color: var(--text); background: var(--surface-2); }
+    }
     button:active, .file-btn:active { transform: translateY(1px); }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     button.secondary, .file-btn.secondary {
       background: var(--surface-2);
-      border: 1px solid var(--border-strong);
+      border-color: var(--border-strong);
       color: var(--text);
     }
-    button.secondary:hover, .file-btn.secondary:hover { background: var(--surface-hover); filter: none; }
     button.danger {
-      background: rgba(239, 68, 68, 0.14);
-      color: #f87171;
-      border: 1px solid rgba(239, 68, 68, 0.3);
+      background: var(--red-dim);
+      border-color: rgba(255, 77, 79, 0.3);
+      color: #ff7875;
     }
-    button.danger:hover { background: rgba(239, 68, 68, 0.25); filter: none; }
-    button.sm { padding: 6px 12px; font-size: 0.79rem; border-radius: 8px; }
+    button.sm { padding: 6px 11px; font-size: 0.78rem; border-radius: 8px; }
     input[type="file"] { display: none; }
 
     .drop-hint {
-      margin-top: 12px;
-      border: 1px dashed var(--border-strong);
+      margin-top: 6px;
+      border: 1px dashed var(--border);
       border-radius: 10px;
-      padding: 11px 16px;
+      padding: 9px 14px;
       text-align: center;
       color: var(--muted);
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       transition: border-color 0.15s, background 0.15s, color 0.15s;
     }
     .drop-hint.dragover {
-      border-color: var(--accent);
-      background: rgba(59, 130, 246, 0.1);
+      border-color: var(--cyan);
+      background: var(--cyan-dim);
       color: var(--text);
     }
 
-    /* Controls & Filter Bar */
+    /* Controls Bar */
     .controls-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
       flex-wrap: wrap;
     }
     .tabs {
@@ -259,7 +363,7 @@
       gap: 4px;
       background: var(--surface);
       padding: 4px;
-      border-radius: 10px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       flex-wrap: wrap;
     }
@@ -267,27 +371,26 @@
       background: transparent;
       color: var(--muted);
       padding: 6px 12px;
-      border-radius: 7px;
+      border-radius: 8px;
       font-size: 0.8rem;
       font-weight: 600;
     }
-    .tab:hover { color: var(--text); background: var(--surface-2); filter: none; }
     .tab.active {
-      background: var(--accent);
-      color: #fff;
+      background: var(--cyan);
+      color: #041017;
     }
     .settings-group {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
     }
     .settings-group label { display: inline-flex; align-items: center; gap: 6px; }
-    #meta-timeout { width: 74px; padding: 6px 8px; font-size: 0.82rem; }
-    #ul-limit { padding: 6px 10px; font-size: 0.82rem; }
-    #search-input { width: 210px; padding: 6px 12px; font-size: 0.82rem; }
+    #meta-timeout { width: 70px; padding: 6px 8px; font-size: 0.8rem; font-family: var(--mono); }
+    #ul-limit { padding: 6px 10px; font-size: 0.8rem; }
+    #search-input { width: 200px; padding: 6px 11px; font-size: 0.8rem; }
     @media (max-width: 600px) {
       #search-input { width: 100%; }
     }
@@ -296,40 +399,35 @@
     .table-wrap {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
+      border-radius: 16px;
       overflow: hidden;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.87rem;
+      font-size: 0.86rem;
     }
     thead th {
       text-align: left;
-      padding: 13px 16px;
+      padding: 12px 16px;
       color: var(--muted);
       font-weight: 600;
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+      font-size: 0.76rem;
       border-bottom: 1px solid var(--border);
-      background: rgba(27, 35, 54, 0.75);
+      background: var(--surface-2);
       white-space: nowrap;
     }
-    tbody tr {
-      transition: background 0.12s;
-    }
-    tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
     td {
-      padding: 14px 16px;
+      padding: 13px 16px;
       border-bottom: 1px solid var(--border);
       vertical-align: middle;
     }
     tbody tr:last-child td { border-bottom: none; }
-    .name-cell {
-      max-width: 340px;
+    @media (hover: hover) {
+      tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
     }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 0.82rem; }
+    .name-cell { max-width: 340px; }
     .torrent-title {
       font-weight: 600;
       color: var(--text);
@@ -338,71 +436,73 @@
       white-space: nowrap;
     }
     .error-msg {
-      color: #f87171;
+      color: #ff7875;
       font-weight: 400;
       display: block;
       margin-top: 4px;
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       white-space: normal;
     }
     .progress-box {
-      width: 140px;
+      width: 138px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
     }
     .progress-track {
-      height: 7px;
+      height: 6px;
       background: var(--surface-2);
       border-radius: 999px;
       overflow: hidden;
     }
     .progress-fill {
       height: 100%;
-      background: linear-gradient(90deg, var(--accent), #60a5fa);
+      background: var(--cyan);
       border-radius: 999px;
-      transition: width 0.35s ease;
+      transition: width 0.3s ease;
     }
-    .progress-fill.done { background: linear-gradient(90deg, #059669, var(--green)); }
-    .pct-label { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
-
+    .progress-fill.done { background: var(--green); }
+    .pct-label {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
     .status-pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
+      padding: 3px 9px;
       border-radius: 999px;
       font-size: 0.74rem;
       font-weight: 600;
       text-transform: capitalize;
       white-space: nowrap;
     }
-    .status-live { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
-    .status-seeding { background: rgba(16, 185, 129, 0.16); color: #34d399; }
-    .status-paused { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
-    .status-error { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+    .status-live { background: var(--cyan-dim); color: var(--cyan); }
+    .status-seeding { background: var(--green-dim); color: var(--green); }
+    .status-paused { background: var(--amber-dim); color: var(--amber); }
+    .status-error { background: var(--red-dim); color: #ff7875; }
     .actions { display: flex; gap: 6px; justify-content: flex-end; }
     .empty {
       text-align: center;
-      padding: 52px 16px;
+      padding: 48px 16px;
       color: var(--muted);
     }
 
     /* Mobile Card Layout */
     @media (max-width: 860px) {
-      .table-wrap { background: transparent; border: none; box-shadow: none; }
+      .table-wrap { background: transparent; border: none; }
       table, thead, tbody, tr, td { display: block; width: 100%; }
       thead { display: none; }
-      tbody { display: flex; flex-direction: column; gap: 12px; }
+      tbody { display: flex; flex-direction: column; gap: 10px; }
       tbody tr {
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: var(--radius);
+        border-radius: 14px;
         padding: 14px;
-        box-shadow: var(--shadow);
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 10px 14px;
+        gap: 10px 12px;
       }
       tbody tr:has(td.empty) { display: block; padding: 36px 14px; }
       td { padding: 0; border-bottom: none; }
@@ -414,11 +514,14 @@
         content: attr(data-label) ": ";
         font-size: 0.74rem;
         color: var(--muted);
-        font-weight: 600;
-        text-transform: uppercase;
+        font-weight: 500;
         margin-right: 4px;
       }
-      td.actions-td { grid-column: 1 / -1; padding-top: 6px; border-top: 1px solid var(--border); }
+      td.actions-td {
+        grid-column: 1 / -1;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+      }
       .actions { justify-content: flex-start; }
       .actions button { flex: 1; }
     }
@@ -427,15 +530,15 @@
       position: fixed;
       bottom: 20px;
       right: 20px;
-      background: var(--surface-solid);
+      background: var(--surface-2);
       border: 1px solid var(--border-strong);
       color: var(--text);
-      padding: 11px 16px;
+      padding: 10px 15px;
       border-radius: 10px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 500;
       display: none;
-      box-shadow: var(--shadow);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
       z-index: 100;
     }
   </style>
@@ -444,50 +547,75 @@
   <header>
     <div class="header-inner">
       <div class="brand">
-        <div class="logo-icon">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
+        <div class="brand-mark">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
         </div>
         <span>TorrentWeb</span>
-        <span class="badge">Node.js</span>
+        <span class="engine-tag">Node.js</span>
       </div>
-      <div id="conn-pill" class="conn-pill">
-        <span class="conn-dot"></span>
-        <span id="conn-status">Connected</span>
+      <div class="header-right">
+        <div id="conn-pill" class="conn-pill">
+          <span class="conn-dot"></span>
+          <span id="conn-status">Connected</span>
+        </div>
       </div>
     </div>
   </header>
 
   <main>
-    <section class="kpi-grid">
-      <div class="kpi-card">
-        <span class="kpi-label">Download Speed</span>
-        <span class="kpi-value dl" id="stat-dl">0 B/s</span>
+    <section class="hero-stage">
+      <div class="swarm-viewport" id="swarm-box">
+        <canvas id="swarm-canvas"></canvas>
+        <div class="swarm-overlay">
+          <div class="swarm-top">
+            <span class="swarm-title" id="swarm-label">3D Swarm Mesh</span>
+            <button type="button" class="swarm-toggle secondary" id="toggle-3d" onclick="toggle3D()">3D: On</button>
+          </div>
+          <div class="swarm-bottom">
+            <div class="swarm-legend">
+              <span><i class="dot-inline" style="background:var(--cyan)"></i>Peer</span>
+              <span><i class="dot-inline" style="background:var(--green)"></i>Seeder</span>
+              <span><i class="dot-inline" style="background:#ffffff"></i>Packet</span>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Upload Speed</span>
-        <span class="kpi-value ul" id="stat-ul">0 B/s</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Torrents</span>
-        <span class="kpi-value" id="stat-count">0</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Save Location</span>
-        <span class="kpi-value path" id="stat-dir" title="">...</span>
+
+      <div class="telemetry-grid">
+        <div class="metric-tile">
+          <span class="metric-label">Download rate</span>
+          <span class="metric-value dl" id="stat-dl">0 B/s</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Upload rate</span>
+          <span class="metric-value ul" id="stat-ul">0 B/s</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Active torrents</span>
+          <span class="metric-value" id="stat-count">0</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Connected peers</span>
+          <span class="metric-value" id="stat-peers">0</span>
+        </div>
+        <div class="metric-tile wide">
+          <span class="metric-label">Save location</span>
+          <span class="metric-value path" id="stat-dir" title="">...</span>
+        </div>
       </div>
     </section>
 
-    <section class="card">
-      <div class="add-panel">
+    <section class="command-shell">
+      <div class="add-row">
         <input id="magnet-input" type="text" placeholder="Paste magnet:?xt=urn:btih:... or .torrent URL" />
-        <button id="add-btn" onclick="addMagnet()">Add Magnet / URL</button>
+        <button id="add-btn" onclick="addMagnet()">Add Magnet</button>
         <label class="file-btn secondary">
           Upload .torrent
           <input id="file-input" type="file" accept=".torrent" onchange="uploadTorrent(this.files[0])" />
         </label>
       </div>
       <div id="drop-zone" class="drop-hint">
-        Drag and drop a <code>.torrent</code> file here to start immediately (skips metadata lookup)
+        Drop a <code>.torrent</code> file here to start immediately without metadata lookup
       </div>
     </section>
 
@@ -534,7 +662,7 @@
           </tr>
         </thead>
         <tbody id="torrent-body">
-          <tr><td colspan="9" class="empty">No active torrents. Add a magnet link or .torrent file above.</td></tr>
+          <tr><td colspan="9" class="empty">No active torrents. Paste a magnet link or drop a .torrent file above.</td></tr>
         </tbody>
       </table>
     </section>
@@ -542,11 +670,197 @@
 
   <div id="toast"></div>
 
+  <script src="https://unpkg.com/three@0.170.0/build/three.min.js"></script>
   <script>
     let isRefreshing = false;
     let latestTorrents = [];
     let currentFilter = 'all';
 
+    // --- Three.js Live 3D Swarm Visualizer ---
+    const swarmState = {
+      enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      livePeers: 0,
+      seeders: 0,
+      dlSpeed: 0,
+      ulSpeed: 0,
+      targetRotX: 0.25,
+      targetRotY: 0,
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+    };
+
+    let threeCtx = null;
+
+    function initSwarm3D() {
+      const box = document.getElementById('swarm-box');
+      const canvas = document.getElementById('swarm-canvas');
+      if (!window.THREE || !canvas || !box) {
+        document.getElementById('swarm-label').textContent = 'Swarm Telemetry (3D offline)';
+        return;
+      }
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(46, box.clientWidth / box.clientHeight, 0.1, 100);
+      camera.position.z = 7.4;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(box.clientWidth, box.clientHeight, false);
+
+      const root = new THREE.Group();
+      scene.add(root);
+
+      // Core node representing local client
+      const coreGeo = new THREE.IcosahedronGeometry(0.95, 1);
+      const coreWire = new THREE.LineSegments(
+        new THREE.WireframeGeometry(coreGeo),
+        new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.72 })
+      );
+      const coreSolid = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.55, 0),
+        new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.22 })
+      );
+      root.add(coreWire);
+      root.add(coreSolid);
+
+      // Orbit rings
+      const ringGeo = new THREE.RingGeometry(2.6, 2.62, 72);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x334155, side: THREE.DoubleSide, transparent: true, opacity: 0.45 });
+      const ring1 = new THREE.Mesh(ringGeo, ringMat);
+      ring1.rotation.x = Math.PI / 2.4;
+      const ring2 = new THREE.Mesh(ringGeo, ringMat);
+      ring2.rotation.y = Math.PI / 3;
+      root.add(ring1, ring2);
+
+      // Dynamic peer nodes + filaments + streaming packets
+      const peerGroup = new THREE.Group();
+      const packetGroup = new THREE.Group();
+      root.add(peerGroup, packetGroup);
+
+      const peerPool = [];
+      const packetPool = [];
+      const maxVisualPeers = 48;
+      const peerGeo = new THREE.SphereGeometry(0.085, 10, 10);
+      const pktGeo = new THREE.SphereGeometry(0.045, 6, 6);
+
+      for (let i = 0; i < maxVisualPeers; i++) {
+        const phi = Math.acos(1 - (2 * (i + 0.5)) / maxVisualPeers);
+        const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+        const r = 2.3 + (i % 4) * 0.35;
+        const pos = new THREE.Vector3(
+          r * Math.sin(phi) * Math.cos(theta),
+          r * Math.sin(phi) * Math.sin(theta) * 0.78,
+          r * Math.cos(phi)
+        );
+        const mat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.9 });
+        const mesh = new THREE.Mesh(peerGeo, mat);
+        mesh.position.copy(pos);
+        mesh.visible = false;
+
+        const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), pos]);
+        const lineMat = new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.22 });
+        const line = new THREE.Line(lineGeo, lineMat);
+        line.visible = false;
+
+        peerGroup.add(mesh, line);
+        peerPool.push({ mesh, line, pos });
+
+        const pMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+        const pMesh = new THREE.Mesh(pktGeo, pMat);
+        pMesh.visible = false;
+        packetGroup.add(pMesh);
+        packetPool.push({ mesh: pMesh, t: Math.random(), peerIdx: i });
+      }
+
+      box.addEventListener('pointerdown', e => {
+        if (e.target.closest('button')) return;
+        swarmState.dragging = true;
+        swarmState.lastX = e.clientX;
+        swarmState.lastY = e.clientY;
+      });
+      window.addEventListener('pointerup', () => { swarmState.dragging = false; });
+      window.addEventListener('pointermove', e => {
+        if (!swarmState.dragging) return;
+        const dx = e.clientX - swarmState.lastX;
+        const dy = e.clientY - swarmState.lastY;
+        swarmState.lastX = e.clientX;
+        swarmState.lastY = e.clientY;
+        swarmState.targetRotY += dx * 0.008;
+        swarmState.targetRotX = Math.max(-1.1, Math.min(1.1, swarmState.targetRotX + dy * 0.008));
+      });
+
+      const resizeObserver = new ResizeObserver(() => {
+        const w = box.clientWidth;
+        const h = box.clientHeight;
+        if (w > 0 && h > 0) {
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h, false);
+        }
+      });
+      resizeObserver.observe(box);
+
+      threeCtx = { renderer, scene, camera, root, coreWire, coreSolid, peerPool, packetPool };
+
+      let lastTs = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+
+        if (!swarmState.enabled) return;
+
+        const speedFactor = Math.min(4, 0.35 + (swarmState.dlSpeed + swarmState.ulSpeed) / (2 * 1024 * 1024));
+        if (!swarmState.dragging) {
+          swarmState.targetRotY += dt * 0.22 * speedFactor;
+        }
+        root.rotation.x += (swarmState.targetRotX - root.rotation.x) * 0.1;
+        root.rotation.y += (swarmState.targetRotY - root.rotation.y) * 0.1;
+
+        const pulse = 1 + Math.sin(now * 0.003 * speedFactor) * 0.06;
+        coreSolid.scale.setScalar(pulse);
+        coreWire.rotation.y -= dt * 0.3;
+
+        const visibleCount = Math.min(peerPool.length, Math.max(swarmState.livePeers, swarmState.dlSpeed > 0 ? 6 : 0));
+        for (let i = 0; i < peerPool.length; i++) {
+          const active = i < visibleCount;
+          const isSeeder = i < swarmState.seeders;
+          const p = peerPool[i];
+          p.mesh.visible = active;
+          p.line.visible = active;
+          if (active) {
+            const col = isSeeder ? 0x10b981 : 0x00e5ff;
+            p.mesh.material.color.setHex(col);
+            p.line.material.color.setHex(col);
+          }
+
+          const pkt = packetPool[i];
+          if (active && (swarmState.dlSpeed > 0 || swarmState.ulSpeed > 0)) {
+            pkt.mesh.visible = true;
+            pkt.t = (pkt.t + dt * (0.45 + speedFactor * 0.45)) % 1;
+            const progress = isSeeder || swarmState.dlSpeed >= swarmState.ulSpeed ? (1 - pkt.t) : pkt.t;
+            pkt.mesh.position.copy(p.pos).multiplyScalar(progress);
+            pkt.mesh.material.color.setHex(isSeeder ? 0x10b981 : 0xffffff);
+          } else {
+            pkt.mesh.visible = false;
+          }
+        }
+
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function toggle3D() {
+      swarmState.enabled = !swarmState.enabled;
+      document.getElementById('toggle-3d').textContent = swarmState.enabled ? '3D: On' : '3D: Off';
+      if (!swarmState.enabled && threeCtx) {
+        threeCtx.renderer.clear();
+      }
+    }
+
+    // --- App Logic ---
     function fmtBytes(bytes) {
       if (!bytes || bytes <= 0) return '0 B';
       const units = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -618,7 +932,7 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Failed to add torrent');
         input.value = '';
-        showToast(data.status === 'already_queued' ? 'Already fetching metadata' : 'Fetching metadata...');
+        showToast(data.status === 'already_queued' ? 'Already fetching metadata' : 'Fetching metadata');
         await refresh();
       } catch (e) {
         showToast('Error: ' + e.message);
@@ -671,7 +985,7 @@
     }
 
     function matchesFilter(t) {
-      if (currentFilter === 'active') return t.state === 'live' && !t.finished || t.state === 'fetching metadata' || t.state === 'initializing';
+      if (currentFilter === 'active') return (t.state === 'live' && !t.finished) || t.state === 'fetching metadata' || t.state === 'initializing';
       if (currentFilter === 'paused') return t.state === 'paused';
       if (currentFilter === 'done') return t.finished;
       if (currentFilter === 'error') return t.state === 'error';
@@ -686,7 +1000,7 @@
       if (!filtered.length) {
         const msg = latestTorrents.length
           ? 'No torrents match the current filter.'
-          : 'No active torrents. Add a magnet link or .torrent file above.';
+          : 'No active torrents. Paste a magnet link or drop a .torrent file above.';
         tbody.innerHTML = `<tr><td colspan="9" class="empty">${msg}</td></tr>`;
         return;
       }
@@ -694,7 +1008,7 @@
       tbody.innerHTML = filtered.map(t => {
         const pct = t.total_bytes > 0 ? Math.min(100, (t.progress_bytes / t.total_bytes) * 100) : 0;
         const label = t.finished && t.state === 'live' ? 'seeding' : t.state;
-        const peersText = `${t.peers_live} (${t.peers_seeders}s) · ${t.peers_connecting}c / ${t.peers_seen}`;
+        const peersText = `${t.peers_live} (${t.peers_seeders}s) / ${t.peers_seen}`;
         const etaText = t.finished ? 'Done' : (t.eta || '—');
         return `
           <tr>
@@ -702,7 +1016,7 @@
               <div class="torrent-title">${esc(t.name)}</div>
               ${t.error ? `<small class="error-msg">${esc(t.error)}</small>` : ''}
             </td>
-            <td data-label="Size">${fmtBytes(t.total_bytes)}</td>
+            <td class="mono" data-label="Size">${fmtBytes(t.total_bytes)}</td>
             <td class="progress-td">
               <div class="progress-box">
                 <div class="progress-track">
@@ -712,10 +1026,10 @@
               </div>
             </td>
             <td data-label="Status"><span class="status-pill ${statusClass(t.state, t.finished)}" title="${esc(t.error || '')}">${esc(label)}</span></td>
-            <td data-label="Peers" title="live (seeders) · connecting / seen">${peersText}</td>
-            <td data-label="ETA">${esc(etaText)}</td>
-            <td data-label="Down">${fmtBytes(t.download_speed_bps)}/s</td>
-            <td data-label="Up">${fmtBytes(t.upload_speed_bps)}/s</td>
+            <td class="mono" data-label="Peers" title="live (seeders) / seen">${peersText}</td>
+            <td class="mono" data-label="ETA">${esc(etaText)}</td>
+            <td class="mono" data-label="Down">${fmtBytes(t.download_speed_bps)}/s</td>
+            <td class="mono" data-label="Up">${fmtBytes(t.upload_speed_bps)}/s</td>
             <td class="actions-td">
               <div class="actions">
                 ${t.state === 'fetching metadata' || t.state === 'error'
@@ -739,14 +1053,24 @@
         if (!res.ok) throw new Error('HTTP ' + res.status);
         latestTorrents = await res.json();
 
-        let totalDl = 0, totalUl = 0;
+        let totalDl = 0, totalUl = 0, totalPeers = 0, totalSeeders = 0;
         for (const t of latestTorrents) {
           totalDl += t.download_speed_bps;
           totalUl += t.upload_speed_bps;
+          totalPeers += t.peers_live || 0;
+          totalSeeders += t.peers_seeders || 0;
         }
+
+        swarmState.livePeers = totalPeers;
+        swarmState.seeders = totalSeeders;
+        swarmState.dlSpeed = totalDl;
+        swarmState.ulSpeed = totalUl;
+        document.getElementById('swarm-label').textContent =
+          totalPeers > 0 ? `3D Swarm Mesh (${totalPeers} peers, ${totalSeeders} seeders)` : '3D Swarm Mesh';
 
         renderList();
         document.getElementById('stat-count').textContent = latestTorrents.length;
+        document.getElementById('stat-peers').textContent = totalPeers;
         document.getElementById('stat-dl').textContent = fmtBytes(totalDl) + '/s';
         document.getElementById('stat-ul').textContent = fmtBytes(totalUl) + '/s';
 
@@ -780,6 +1104,7 @@
       if (e.key === 'Enter') addMagnet();
     });
 
+    initSwarm3D();
     loadInfo();
     refresh();
     setInterval(refresh, 1000);
