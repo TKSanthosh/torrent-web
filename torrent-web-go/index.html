@@ -35,46 +35,38 @@
       font-family: var(--sans);
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
-      line-height: 1.45;
+      line-height: 1.4;
       -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* Top Bar */
+    /* Compact Header */
     header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(7, 9, 13, 0.82);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      flex-shrink: 0;
+      background: rgba(7, 9, 13, 0.92);
       border-bottom: 1px solid var(--border);
-    }
-    .header-inner {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 12px 20px;
+      padding: 8px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      flex-wrap: wrap;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       font-weight: 700;
-      font-size: 1.08rem;
+      font-size: 1rem;
       letter-spacing: -0.02em;
     }
     .brand-mark {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
       background: var(--cyan-dim);
       border: 1px solid rgba(0, 229, 255, 0.35);
       color: var(--cyan);
@@ -84,82 +76,93 @@
     }
     .engine-tag {
       font-family: var(--mono);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 600;
-      padding: 2px 8px;
+      padding: 2px 7px;
       border-radius: 6px;
       background: var(--surface-2);
       border: 1px solid var(--border-strong);
       color: var(--cyan);
     }
-    .header-right {
+    .header-metrics {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 16px;
+      font-size: 0.8rem;
+      color: var(--muted);
       flex-wrap: wrap;
+    }
+    .header-metrics strong {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .header-metrics strong.dl { color: var(--cyan); }
+    .header-metrics strong.ul { color: var(--green); }
+    .save-path {
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.76rem;
+      color: var(--muted);
     }
     .conn-pill {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      font-size: 0.8rem;
+      gap: 6px;
+      font-size: 0.76rem;
       font-weight: 600;
-      padding: 5px 11px;
+      padding: 3px 10px;
       border-radius: 999px;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--green);
     }
     .conn-dot {
-      width: 7px;
-      height: 7px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       background: currentColor;
       box-shadow: 0 0 8px currentColor;
     }
 
-    /* Main Layout */
-    main {
+    /* Compact 2-Column Workspace */
+    .workspace {
       flex: 1;
-      max-width: 1320px;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 12px;
+      padding: 12px 16px;
+      max-width: 1600px;
       width: 100%;
       margin: 0 auto;
-      padding: 20px 20px 44px;
+    }
+
+    /* Left Sidebar */
+    .sidebar {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 10px;
+      min-height: 0;
+      overflow-y: auto;
     }
-
-    /* 3D Hero Stage */
-    .hero-stage {
-      display: grid;
-      grid-template-columns: 1.25fr 1fr;
-      gap: 16px;
-      align-items: stretch;
-    }
-    @media (max-width: 940px) {
-      .hero-stage { grid-template-columns: 1fr; }
-    }
-
     .swarm-viewport {
       position: relative;
-      min-height: 250px;
+      height: 190px;
+      flex-shrink: 0;
       background: radial-gradient(circle at 50% 50%, rgba(0, 229, 255, 0.08), transparent 68%), var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 14px;
       overflow: hidden;
       cursor: grab;
     }
     .swarm-viewport:active { cursor: grabbing; }
-    #swarm-canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      min-height: 250px;
-    }
+    #swarm-canvas { display: block; width: 100%; height: 100%; }
     .swarm-overlay {
       position: absolute;
-      inset: 14px;
+      inset: 10px;
       pointer-events: none;
       display: flex;
       flex-direction: column;
@@ -169,148 +172,96 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
     .swarm-title {
-      font-size: 0.78rem;
+      font-size: 0.72rem;
       font-weight: 600;
       color: var(--muted);
-      background: rgba(7, 9, 13, 0.65);
+      background: rgba(7, 9, 13, 0.7);
       border: 1px solid var(--border);
-      padding: 4px 10px;
+      padding: 3px 8px;
       border-radius: 999px;
-      backdrop-filter: blur(8px);
     }
     .swarm-toggle {
       pointer-events: auto;
-      font-size: 0.75rem;
-      padding: 4px 10px;
+      font-size: 0.7rem;
+      padding: 3px 8px;
       border-radius: 999px;
-      background: rgba(7, 9, 13, 0.72);
+      background: rgba(7, 9, 13, 0.75);
       border: 1px solid var(--border-strong);
       color: var(--text);
     }
-    .swarm-bottom {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
     .swarm-legend {
-      display: flex;
-      gap: 12px;
-      font-size: 0.74rem;
+      display: inline-flex;
+      gap: 10px;
+      font-size: 0.7rem;
       color: var(--muted);
-      background: rgba(7, 9, 13, 0.65);
+      background: rgba(7, 9, 13, 0.7);
       border: 1px solid var(--border);
-      padding: 4px 10px;
-      border-radius: 8px;
+      padding: 3px 8px;
+      border-radius: 7px;
+      align-self: flex-start;
     }
     .dot-inline {
       display: inline-block;
-      width: 7px;
-      height: 7px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       margin-right: 4px;
     }
 
-    /* Telemetry Grid */
-    .telemetry-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    @media (max-width: 500px) {
-      .telemetry-grid { grid-template-columns: 1fr; }
-    }
-    .metric-tile {
+    .panel {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px 18px;
+      border-radius: 14px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 6px;
-      min-width: 0;
+      gap: 8px;
     }
-    .metric-tile.wide { grid-column: 1 / -1; }
-    .metric-label {
-      font-size: 0.78rem;
-      color: var(--muted);
-      font-weight: 500;
-    }
-    .metric-value {
-      font-family: var(--mono);
-      font-variant-numeric: tabular-nums;
-      font-size: 1.48rem;
+    .panel-title {
+      font-size: 0.76rem;
       font-weight: 600;
-      letter-spacing: -0.02em;
-      color: var(--text);
-    }
-    .metric-value.dl { color: var(--cyan); }
-    .metric-value.ul { color: var(--green); }
-    .metric-value.path {
-      font-family: var(--sans);
-      font-size: 0.88rem;
-      font-weight: 500;
-      color: #cbd5e1;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      color: var(--muted);
     }
 
-    /* Concentric Input Shell: outer radius 16px = 10px inner + 6px padding */
-    .command-shell {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 6px;
-    }
-    .add-row {
-      display: grid;
-      grid-template-columns: 1fr auto auto;
-      gap: 6px;
-      align-items: center;
-    }
-    @media (max-width: 720px) {
-      .add-row { grid-template-columns: 1fr; }
-    }
     input[type="text"], input[type="search"], input[type="number"], select {
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--text);
-      border-radius: 10px;
-      font-size: 0.9rem;
+      border-radius: 9px;
+      font-size: 0.84rem;
       font-family: inherit;
       outline: none;
-      transition: border-color 0.15s, box-shadow 0.15s;
+      transition: border-color 0.15s;
     }
     input:focus-visible, select:focus-visible, button:focus-visible, .file-btn:focus-visible {
       outline: 2px solid var(--cyan);
       outline-offset: 2px;
     }
-    #magnet-input {
-      width: 100%;
-      padding: 11px 14px;
+    #magnet-input { width: 100%; padding: 9px 11px; }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
     }
 
     button, .file-btn {
       background: var(--cyan);
       color: #041017;
       border: 1px solid transparent;
-      padding: 11px 18px;
-      border-radius: 10px;
-      font-size: 0.875rem;
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 0.82rem;
       font-weight: 600;
       font-family: inherit;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      transition: background 0.15s, border-color 0.15s, transform 0.1s, opacity 0.15s;
+      gap: 6px;
+      transition: background 0.15s, transform 0.1s, opacity 0.15s;
       white-space: nowrap;
     }
     @media (hover: hover) {
@@ -318,6 +269,7 @@
       button.secondary:hover, .file-btn.secondary:hover { background: var(--surface-hover); }
       button.danger:hover { background: rgba(255, 77, 79, 0.24); }
       .tab:hover { color: var(--text); background: var(--surface-2); }
+      tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
     }
     button:active, .file-btn:active { transform: translateY(1px); }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -331,17 +283,16 @@
       border-color: rgba(255, 77, 79, 0.3);
       color: #ff7875;
     }
-    button.sm { padding: 6px 11px; font-size: 0.78rem; border-radius: 8px; }
+    button.sm { padding: 5px 9px; font-size: 0.75rem; border-radius: 7px; }
     input[type="file"] { display: none; }
 
     .drop-hint {
-      margin-top: 6px;
       border: 1px dashed var(--border);
-      border-radius: 10px;
-      padding: 9px 14px;
+      border-radius: 9px;
+      padding: 8px 10px;
       text-align: center;
       color: var(--muted);
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       transition: border-color 0.15s, background 0.15s, color 0.15s;
     }
     .drop-hint.dragover {
@@ -350,84 +301,91 @@
       color: var(--text);
     }
 
-    /* Controls Bar */
-    .controls-bar {
+    .setting-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    #meta-timeout { width: 72px; padding: 5px 7px; font-size: 0.78rem; font-family: var(--mono); }
+    #ul-limit { padding: 5px 8px; font-size: 0.78rem; }
+
+    /* Right Main Panel */
+    .main-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      min-width: 0;
+    }
+    .controls-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
       flex-wrap: wrap;
     }
     .tabs {
       display: inline-flex;
-      gap: 4px;
+      gap: 3px;
       background: var(--surface);
-      padding: 4px;
-      border-radius: 12px;
+      padding: 3px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       flex-wrap: wrap;
     }
     .tab {
       background: transparent;
       color: var(--muted);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 0.8rem;
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 0.78rem;
       font-weight: 600;
     }
     .tab.active {
       background: var(--cyan);
       color: #041017;
     }
-    .settings-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-    .settings-group label { display: inline-flex; align-items: center; gap: 6px; }
-    #meta-timeout { width: 70px; padding: 6px 8px; font-size: 0.8rem; font-family: var(--mono); }
-    #ul-limit { padding: 6px 10px; font-size: 0.8rem; }
-    #search-input { width: 200px; padding: 6px 11px; font-size: 0.8rem; }
-    @media (max-width: 600px) {
-      #search-input { width: 100%; }
-    }
+    #search-input { width: 220px; padding: 6px 10px; font-size: 0.8rem; }
 
-    /* Table */
+    /* Internally Scrollable Table */
     .table-wrap {
+      flex: 1;
+      min-height: 0;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      overflow: hidden;
+      border-radius: 14px;
+      overflow: auto;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.86rem;
+      font-size: 0.83rem;
     }
     thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
       text-align: left;
-      padding: 12px 16px;
+      padding: 10px 12px;
       color: var(--muted);
       font-weight: 600;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       border-bottom: 1px solid var(--border);
       background: var(--surface-2);
       white-space: nowrap;
     }
     td {
-      padding: 13px 16px;
+      padding: 9px 12px;
       border-bottom: 1px solid var(--border);
       vertical-align: middle;
     }
     tbody tr:last-child td { border-bottom: none; }
-    @media (hover: hover) {
-      tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
-    }
-    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 0.82rem; }
-    .name-cell { max-width: 340px; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 0.79rem; white-space: nowrap; }
+    .name-cell { max-width: 290px; }
     .torrent-title {
       font-weight: 600;
       color: var(--text);
@@ -439,18 +397,18 @@
       color: #ff7875;
       font-weight: 400;
       display: block;
-      margin-top: 4px;
-      font-size: 0.77rem;
+      margin-top: 2px;
+      font-size: 0.74rem;
       white-space: normal;
     }
     .progress-box {
-      width: 138px;
+      width: 112px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
     .progress-track {
-      height: 6px;
+      height: 5px;
       background: var(--surface-2);
       border-radius: 999px;
       overflow: hidden;
@@ -465,15 +423,15 @@
     .pct-label {
       font-family: var(--mono);
       font-variant-numeric: tabular-nums;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       color: var(--muted);
     }
     .status-pill {
       display: inline-flex;
       align-items: center;
-      padding: 3px 9px;
+      padding: 2px 8px;
       border-radius: 999px;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 600;
       text-transform: capitalize;
       white-space: nowrap;
@@ -482,29 +440,32 @@
     .status-seeding { background: var(--green-dim); color: var(--green); }
     .status-paused { background: var(--amber-dim); color: var(--amber); }
     .status-error { background: var(--red-dim); color: #ff7875; }
-    .actions { display: flex; gap: 6px; justify-content: flex-end; }
+    .actions { display: flex; gap: 5px; justify-content: flex-end; }
     .empty {
       text-align: center;
-      padding: 48px 16px;
+      padding: 40px 16px;
       color: var(--muted);
     }
 
-    /* Mobile Card Layout */
-    @media (max-width: 860px) {
-      .table-wrap { background: transparent; border: none; }
+    /* Responsive Mobile Fallback */
+    @media (max-width: 960px) {
+      body { height: auto; overflow: auto; }
+      .workspace { grid-template-columns: 1fr; overflow: visible; }
+      .sidebar { overflow: visible; }
+      .table-wrap { overflow: visible; background: transparent; border: none; }
       table, thead, tbody, tr, td { display: block; width: 100%; }
       thead { display: none; }
       tbody { display: flex; flex-direction: column; gap: 10px; }
       tbody tr {
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 14px;
-        padding: 14px;
+        border-radius: 12px;
+        padding: 12px;
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 10px 12px;
+        gap: 8px 12px;
       }
-      tbody tr:has(td.empty) { display: block; padding: 36px 14px; }
+      tbody tr:has(td.empty) { display: block; padding: 32px 12px; }
       td { padding: 0; border-bottom: none; }
       td.name-cell { grid-column: 1 / -1; max-width: 100%; }
       .torrent-title { white-space: normal; word-break: break-word; }
@@ -512,9 +473,8 @@
       .progress-box { width: 100%; }
       td[data-label]::before {
         content: attr(data-label) ": ";
-        font-size: 0.74rem;
+        font-size: 0.72rem;
         color: var(--muted);
-        font-weight: 500;
         margin-right: 4px;
       }
       td.actions-td {
@@ -522,20 +482,20 @@
         padding-top: 8px;
         border-top: 1px solid var(--border);
       }
-      .actions { justify-content: flex-start; }
       .actions button { flex: 1; }
+      #search-input { width: 100%; }
     }
 
     #toast {
       position: fixed;
-      bottom: 20px;
-      right: 20px;
+      bottom: 16px;
+      right: 16px;
       background: var(--surface-2);
       border: 1px solid var(--border-strong);
       color: var(--text);
-      padding: 10px 15px;
-      border-radius: 10px;
-      font-size: 0.84rem;
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-size: 0.82rem;
       font-weight: 500;
       display: none;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
@@ -545,25 +505,29 @@
 </head>
 <body>
   <header>
-    <div class="header-inner">
-      <div class="brand">
-        <div class="brand-mark">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
-        </div>
-        <span>TorrentWeb</span>
-        <span class="engine-tag">Go</span>
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
       </div>
-      <div class="header-right">
-        <div id="conn-pill" class="conn-pill">
-          <span class="conn-dot"></span>
-          <span id="conn-status">Connected</span>
-        </div>
+      <span>TorrentWeb</span>
+      <span class="engine-tag">Go</span>
+    </div>
+
+    <div class="header-metrics">
+      <span>↓ <strong class="dl" id="stat-dl">0 B/s</strong></span>
+      <span>↑ <strong class="ul" id="stat-ul">0 B/s</strong></span>
+      <span>Torrents <strong id="stat-count">0</strong></span>
+      <span>Peers <strong id="stat-peers">0</strong></span>
+      <span class="save-path" id="stat-dir" title="">...</span>
+      <div id="conn-pill" class="conn-pill">
+        <span class="conn-dot"></span>
+        <span id="conn-status">Connected</span>
       </div>
     </div>
   </header>
 
-  <main>
-    <section class="hero-stage">
+  <div class="workspace">
+    <aside class="sidebar">
       <div class="swarm-viewport" id="swarm-box">
         <canvas id="swarm-canvas"></canvas>
         <div class="swarm-overlay">
@@ -571,102 +535,85 @@
             <span class="swarm-title" id="swarm-label">3D Swarm Mesh</span>
             <button type="button" class="swarm-toggle secondary" id="toggle-3d" onclick="toggle3D()">3D: On</button>
           </div>
-          <div class="swarm-bottom">
-            <div class="swarm-legend">
-              <span><i class="dot-inline" style="background:var(--cyan)"></i>Peer</span>
-              <span><i class="dot-inline" style="background:var(--green)"></i>Seeder</span>
-              <span><i class="dot-inline" style="background:#ffffff"></i>Packet</span>
-            </div>
+          <div class="swarm-legend">
+            <span><i class="dot-inline" style="background:var(--cyan)"></i>Peer</span>
+            <span><i class="dot-inline" style="background:var(--green)"></i>Seeder</span>
+            <span><i class="dot-inline" style="background:#ffffff"></i>Packet</span>
           </div>
         </div>
       </div>
 
-      <div class="telemetry-grid">
-        <div class="metric-tile">
-          <span class="metric-label">Download rate</span>
-          <span class="metric-value dl" id="stat-dl">0 B/s</span>
+      <div class="panel">
+        <span class="panel-title">Add Torrent</span>
+        <input id="magnet-input" type="text" placeholder="Paste magnet:? or .torrent URL" />
+        <div class="btn-row">
+          <button id="add-btn" onclick="addMagnet()">Add Magnet</button>
+          <label class="file-btn secondary">
+            Upload .torrent
+            <input id="file-input" type="file" accept=".torrent" onchange="uploadTorrent(this.files[0])" />
+          </label>
         </div>
-        <div class="metric-tile">
-          <span class="metric-label">Upload rate</span>
-          <span class="metric-value ul" id="stat-ul">0 B/s</span>
+        <div id="drop-zone" class="drop-hint">
+          Drop <code>.torrent</code> file here
         </div>
-        <div class="metric-tile">
-          <span class="metric-label">Active torrents</span>
-          <span class="metric-value" id="stat-count">0</span>
-        </div>
-        <div class="metric-tile">
-          <span class="metric-label">Connected peers</span>
-          <span class="metric-value" id="stat-peers">0</span>
-        </div>
-        <div class="metric-tile wide">
-          <span class="metric-label">Save location</span>
-          <span class="metric-value path" id="stat-dir" title="">...</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="command-shell">
-      <div class="add-row">
-        <input id="magnet-input" type="text" placeholder="Paste magnet:?xt=urn:btih:... or .torrent URL" />
-        <button id="add-btn" onclick="addMagnet()">Add Magnet</button>
-        <label class="file-btn secondary">
-          Upload .torrent
-          <input id="file-input" type="file" accept=".torrent" onchange="uploadTorrent(this.files[0])" />
-        </label>
-      </div>
-      <div id="drop-zone" class="drop-hint">
-        Drop a <code>.torrent</code> file here to start immediately without metadata lookup
-      </div>
-    </section>
-
-    <section class="controls-bar">
-      <div class="tabs" id="filter-tabs">
-        <button class="tab active" onclick="setFilter('all', this)">All</button>
-        <button class="tab" onclick="setFilter('active', this)">Active</button>
-        <button class="tab" onclick="setFilter('paused', this)">Paused</button>
-        <button class="tab" onclick="setFilter('done', this)">Completed</button>
-        <button class="tab" onclick="setFilter('error', this)">Errors</button>
       </div>
 
-      <div class="settings-group">
-        <input id="search-input" type="search" placeholder="Filter by name..." oninput="renderList()" />
-        <label>Timeout (s): <input id="meta-timeout" type="number" min="5" max="3600" value="45" /></label>
-        <label>Upload cap:
+      <div class="panel">
+        <span class="panel-title">Engine Controls</span>
+        <div class="setting-row">
+          <label for="meta-timeout">Metadata timeout (s)</label>
+          <input id="meta-timeout" type="number" min="5" max="3600" value="45" />
+        </div>
+        <div class="setting-row">
+          <label for="ul-limit">Upload cap</label>
           <select id="ul-limit" onchange="setUploadLimit(this.value)">
             <option value="0">Unlimited</option>
             <option value="2097152">2 MB/s</option>
             <option value="1048576">1 MB/s</option>
             <option value="524288">512 KB/s</option>
           </select>
-        </label>
-        <label style="cursor:pointer;">
-          <input id="delete-files-toggle" type="checkbox" />
+        </div>
+        <label class="setting-row" style="cursor:pointer;">
           <span>Delete files on Remove</span>
+          <input id="delete-files-toggle" type="checkbox" />
         </label>
       </div>
-    </section>
+    </aside>
 
-    <section class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Size</th>
-            <th>Progress</th>
-            <th>Status</th>
-            <th>Peers</th>
-            <th>ETA</th>
-            <th>Down</th>
-            <th>Up</th>
-            <th style="text-align:right;">Actions</th>
-          </tr>
-        </thead>
-        <tbody id="torrent-body">
-          <tr><td colspan="9" class="empty">No active torrents. Paste a magnet link or drop a .torrent file above.</td></tr>
-        </tbody>
-      </table>
+    <section class="main-panel">
+      <div class="controls-bar">
+        <div class="tabs" id="filter-tabs">
+          <button class="tab active" onclick="setFilter('all', this)">All</button>
+          <button class="tab" onclick="setFilter('active', this)">Active</button>
+          <button class="tab" onclick="setFilter('paused', this)">Paused</button>
+          <button class="tab" onclick="setFilter('done', this)">Completed</button>
+          <button class="tab" onclick="setFilter('error', this)">Errors</button>
+        </div>
+        <input id="search-input" type="search" placeholder="Filter by name..." oninput="renderList()" />
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Size</th>
+              <th>Progress</th>
+              <th>Status</th>
+              <th>Peers</th>
+              <th>ETA</th>
+              <th>Down</th>
+              <th>Up</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="torrent-body">
+            <tr><td colspan="9" class="empty">No active torrents. Paste a magnet link or drop a .torrent file on the left.</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
-  </main>
+  </div>
 
   <div id="toast"></div>
 
@@ -676,7 +623,6 @@
     let latestTorrents = [];
     let currentFilter = 'all';
 
-    // --- Three.js Live 3D Swarm Visualizer ---
     const swarmState = {
       enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       livePeers: 0,
@@ -696,13 +642,13 @@
       const box = document.getElementById('swarm-box');
       const canvas = document.getElementById('swarm-canvas');
       if (!window.THREE || !canvas || !box) {
-        document.getElementById('swarm-label').textContent = 'Swarm Telemetry (3D offline)';
+        document.getElementById('swarm-label').textContent = 'Swarm Telemetry';
         return;
       }
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(46, box.clientWidth / box.clientHeight, 0.1, 100);
-      camera.position.z = 7.4;
+      camera.position.z = 7.2;
 
       const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -711,21 +657,17 @@
       const root = new THREE.Group();
       scene.add(root);
 
-      // Core node representing local client
-      const coreGeo = new THREE.IcosahedronGeometry(0.95, 1);
       const coreWire = new THREE.LineSegments(
-        new THREE.WireframeGeometry(coreGeo),
+        new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(0.95, 1)),
         new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.72 })
       );
       const coreSolid = new THREE.Mesh(
         new THREE.IcosahedronGeometry(0.55, 0),
         new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.22 })
       );
-      root.add(coreWire);
-      root.add(coreSolid);
+      root.add(coreWire, coreSolid);
 
-      // Orbit rings
-      const ringGeo = new THREE.RingGeometry(2.6, 2.62, 72);
+      const ringGeo = new THREE.RingGeometry(2.55, 2.57, 64);
       const ringMat = new THREE.MeshBasicMaterial({ color: 0x334155, side: THREE.DoubleSide, transparent: true, opacity: 0.45 });
       const ring1 = new THREE.Mesh(ringGeo, ringMat);
       ring1.rotation.x = Math.PI / 2.4;
@@ -733,44 +675,42 @@
       ring2.rotation.y = Math.PI / 3;
       root.add(ring1, ring2);
 
-      // Dynamic peer nodes + filaments + streaming packets
       const peerGroup = new THREE.Group();
       const packetGroup = new THREE.Group();
       root.add(peerGroup, packetGroup);
 
       const peerPool = [];
       const packetPool = [];
-      const maxVisualPeers = 48;
+      const maxVisualPeers = 44;
       const peerGeo = new THREE.SphereGeometry(0.085, 10, 10);
       const pktGeo = new THREE.SphereGeometry(0.045, 6, 6);
 
       for (let i = 0; i < maxVisualPeers; i++) {
         const phi = Math.acos(1 - (2 * (i + 0.5)) / maxVisualPeers);
         const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-        const r = 2.3 + (i % 4) * 0.35;
+        const r = 2.25 + (i % 4) * 0.32;
         const pos = new THREE.Vector3(
           r * Math.sin(phi) * Math.cos(theta),
           r * Math.sin(phi) * Math.sin(theta) * 0.78,
           r * Math.cos(phi)
         );
-        const mat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.9 });
-        const mesh = new THREE.Mesh(peerGeo, mat);
+        const mesh = new THREE.Mesh(peerGeo, new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.9 }));
         mesh.position.copy(pos);
         mesh.visible = false;
 
-        const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), pos]);
-        const lineMat = new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.22 });
-        const line = new THREE.Line(lineGeo, lineMat);
+        const line = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), pos]),
+          new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.22 })
+        );
         line.visible = false;
 
         peerGroup.add(mesh, line);
         peerPool.push({ mesh, line, pos });
 
-        const pMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
-        const pMesh = new THREE.Mesh(pktGeo, pMat);
+        const pMesh = new THREE.Mesh(pktGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }));
         pMesh.visible = false;
         packetGroup.add(pMesh);
-        packetPool.push({ mesh: pMesh, t: Math.random(), peerIdx: i });
+        packetPool.push({ mesh: pMesh, t: Math.random() });
       }
 
       box.addEventListener('pointerdown', e => {
@@ -790,7 +730,7 @@
         swarmState.targetRotX = Math.max(-1.1, Math.min(1.1, swarmState.targetRotX + dy * 0.008));
       });
 
-      const resizeObserver = new ResizeObserver(() => {
+      new ResizeObserver(() => {
         const w = box.clientWidth;
         const h = box.clientHeight;
         if (w > 0 && h > 0) {
@@ -798,28 +738,22 @@
           camera.updateProjectionMatrix();
           renderer.setSize(w, h, false);
         }
-      });
-      resizeObserver.observe(box);
+      }).observe(box);
 
-      threeCtx = { renderer, scene, camera, root, coreWire, coreSolid, peerPool, packetPool };
+      threeCtx = { renderer, scene, camera };
 
       let lastTs = performance.now();
       function animate(now) {
         requestAnimationFrame(animate);
         const dt = Math.min(0.05, (now - lastTs) / 1000);
         lastTs = now;
-
         if (!swarmState.enabled) return;
 
         const speedFactor = Math.min(4, 0.35 + (swarmState.dlSpeed + swarmState.ulSpeed) / (2 * 1024 * 1024));
-        if (!swarmState.dragging) {
-          swarmState.targetRotY += dt * 0.22 * speedFactor;
-        }
+        if (!swarmState.dragging) swarmState.targetRotY += dt * 0.22 * speedFactor;
         root.rotation.x += (swarmState.targetRotX - root.rotation.x) * 0.1;
         root.rotation.y += (swarmState.targetRotY - root.rotation.y) * 0.1;
-
-        const pulse = 1 + Math.sin(now * 0.003 * speedFactor) * 0.06;
-        coreSolid.scale.setScalar(pulse);
+        coreSolid.scale.setScalar(1 + Math.sin(now * 0.003 * speedFactor) * 0.06);
         coreWire.rotation.y -= dt * 0.3;
 
         const visibleCount = Math.min(peerPool.length, Math.max(swarmState.livePeers, swarmState.dlSpeed > 0 ? 6 : 0));
@@ -834,7 +768,6 @@
             p.mesh.material.color.setHex(col);
             p.line.material.color.setHex(col);
           }
-
           const pkt = packetPool[i];
           if (active && (swarmState.dlSpeed > 0 || swarmState.ulSpeed > 0)) {
             pkt.mesh.visible = true;
@@ -846,7 +779,6 @@
             pkt.mesh.visible = false;
           }
         }
-
         renderer.render(scene, camera);
       }
       requestAnimationFrame(animate);
@@ -855,12 +787,9 @@
     function toggle3D() {
       swarmState.enabled = !swarmState.enabled;
       document.getElementById('toggle-3d').textContent = swarmState.enabled ? '3D: On' : '3D: Off';
-      if (!swarmState.enabled && threeCtx) {
-        threeCtx.renderer.clear();
-      }
+      if (!swarmState.enabled && threeCtx) threeCtx.renderer.clear();
     }
 
-    // --- App Logic ---
     function fmtBytes(bytes) {
       if (!bytes || bytes <= 0) return '0 B';
       const units = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -873,7 +802,7 @@
       el.textContent = msg;
       el.style.display = 'block';
       clearTimeout(el._timer);
-      el._timer = setTimeout(() => { el.style.display = 'none'; }, 3500);
+      el._timer = setTimeout(() => { el.style.display = 'none'; }, 3200);
     }
 
     function setFilter(filter, btn) {
@@ -1000,7 +929,7 @@
       if (!filtered.length) {
         const msg = latestTorrents.length
           ? 'No torrents match the current filter.'
-          : 'No active torrents. Paste a magnet link or drop a .torrent file above.';
+          : 'No active torrents. Paste a magnet link or drop a .torrent file on the left.';
         tbody.innerHTML = `<tr><td colspan="9" class="empty">${msg}</td></tr>`;
         return;
       }
@@ -1066,7 +995,7 @@
         swarmState.dlSpeed = totalDl;
         swarmState.ulSpeed = totalUl;
         document.getElementById('swarm-label').textContent =
-          totalPeers > 0 ? `3D Swarm Mesh (${totalPeers} peers, ${totalSeeders} seeders)` : '3D Swarm Mesh';
+          totalPeers > 0 ? `3D Swarm (${totalPeers}p / ${totalSeeders}s)` : '3D Swarm Mesh';
 
         renderList();
         document.getElementById('stat-count').textContent = latestTorrents.length;
