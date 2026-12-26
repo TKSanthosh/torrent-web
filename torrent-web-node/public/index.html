@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TorrentWeb — Fast Node.js BitTorrent Client</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --bg-glow: radial-gradient(circle at 15% 0%, rgba(59, 130, 246, 0.14), transparent 45%),
+                 radial-gradient(circle at 85% 10%, rgba(16, 185, 129, 0.1), transparent 40%);
+      --surface: rgba(19, 25, 39, 0.88);
+      --surface-solid: #131927;
+      --surface-2: #1b2336;
+      --surface-hover: #222c44;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.25);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-2: #6366f1;
+      --green: #10b981;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+      --radius: 14px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image: var(--bg-glow);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 13, 22, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+      flex-shrink: 0;
+    }
+    .badge {
+      font-size: 0.7rem;
+      background: rgba(59, 130, 246, 0.14);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.32);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--green);
+    }
+    .conn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 20px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .kpi-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .kpi-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kpi-value.dl { color: #60a5fa; }
+    .kpi-value.ul { color: #34d399; }
+    .kpi-value.path { font-size: 0.9rem; font-weight: 600; margin-top: 4px; color: #cbd5e1; }
+
+    /* Add Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .add-panel {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 10px;
+      align-items: center;
+    }
+    @media (max-width: 720px) {
+      .add-panel { grid-template-columns: 1fr; }
+    }
+    input[type="text"], input[type="search"], input[type="number"], select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="text"]:focus, input[type="search"]:focus, input[type="number"]:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+    #magnet-input {
+      width: 100%;
+      padding: 11px 14px;
+    }
+    button, .file-btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border: none;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.1s, opacity 0.15s, filter 0.15s;
+      white-space: nowrap;
+    }
+    button:hover, .file-btn:hover { filter: brightness(1.08); }
+    button:active, .file-btn:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secondary, .file-btn.secondary {
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+    button.secondary:hover, .file-btn.secondary:hover { background: var(--surface-hover); filter: none; }
+    button.danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    button.danger:hover { background: rgba(239, 68, 68, 0.25); filter: none; }
+    button.sm { padding: 6px 12px; font-size: 0.79rem; border-radius: 8px; }
+    input[type="file"] { display: none; }
+
+    .drop-hint {
+      margin-top: 12px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 11px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .drop-hint.dragover {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.1);
+      color: var(--text);
+    }
+
+    /* Controls & Filter Bar */
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .tabs {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .tab {
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .tab:hover { color: var(--text); background: var(--surface-2); filter: none; }
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .settings-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .settings-group label { display: inline-flex; align-items: center; gap: 6px; }
+    #meta-timeout { width: 74px; padding: 6px 8px; font-size: 0.82rem; }
+    #ul-limit { padding: 6px 10px; font-size: 0.82rem; }
+    #search-input { width: 210px; padding: 6px 12px; font-size: 0.82rem; }
+    @media (max-width: 600px) {
+      #search-input { width: 100%; }
+    }
+
+    /* Table */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+    }
+    thead th {
+      text-align: left;
+      padding: 13px 16px;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border);
+      background: rgba(27, 35, 54, 0.75);
+      white-space: nowrap;
+    }
+    tbody tr {
+      transition: background 0.12s;
+    }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    .name-cell {
+      max-width: 340px;
+    }
+    .torrent-title {
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .error-msg {
+      color: #f87171;
+      font-weight: 400;
+      display: block;
+      margin-top: 4px;
+      font-size: 0.78rem;
+      white-space: normal;
+    }
+    .progress-box {
+      width: 140px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .progress-track {
+      height: 7px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #60a5fa);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+    .progress-fill.done { background: linear-gradient(90deg, #059669, var(--green)); }
+    .pct-label { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: capitalize;
+      white-space: nowrap;
+    }
+    .status-live { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+    .status-seeding { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .status-paused { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .status-error { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+    .actions { display: flex; gap: 6px; justify-content: flex-end; }
+    .empty {
+      text-align: center;
+      padding: 52px 16px;
+      color: var(--muted);
+    }
+
+    /* Mobile Card Layout */
+    @media (max-width: 860px) {
+      .table-wrap { background: transparent; border: none; box-shadow: none; }
+      table, thead, tbody, tr, td { display: block; width: 100%; }
+      thead { display: none; }
+      tbody { display: flex; flex-direction: column; gap: 12px; }
+      tbody tr {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px;
+        box-shadow: var(--shadow);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 14px;
+      }
+      tbody tr:has(td.empty) { display: block; padding: 36px 14px; }
+      td { padding: 0; border-bottom: none; }
+      td.name-cell { grid-column: 1 / -1; max-width: 100%; }
+      .torrent-title { white-space: normal; word-break: break-word; }
+      td.progress-td { grid-column: 1 / -1; }
+      .progress-box { width: 100%; }
+      td[data-label]::before {
+        content: attr(data-label) ": ";
+        font-size: 0.74rem;
+        color: var(--muted);
+        font-weight: 600;
+        text-transform: uppercase;
+        margin-right: 4px;
+      }
+      td.actions-td { grid-column: 1 / -1; padding-top: 6px; border-top: 1px solid var(--border); }
+      .actions { justify-content: flex-start; }
+      .actions button { flex: 1; }
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      display: none;
+      box-shadow: var(--shadow);
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="logo-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
+        </div>
+        <span>TorrentWeb</span>
+        <span class="badge">Node.js</span>
+      </div>
+      <div id="conn-pill" class="conn-pill">
+        <span class="conn-dot"></span>
+        <span id="conn-status">Connected</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Download Speed</span>
+        <span class="kpi-value dl" id="stat-dl">0 B/s</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Upload Speed</span>
+        <span class="kpi-value ul" id="stat-ul">0 B/s</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Torrents</span>
+        <span class="kpi-value" id="stat-count">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Save Location</span>
+        <span class="kpi-value path" id="stat-dir" title="">...</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="add-panel">
+        <input id="magnet-input" type="text" placeholder="Paste magnet:?xt=urn:btih:... or .torrent URL" />
+        <button id="add-btn" onclick="addMagnet()">Add Magnet / URL</button>
+        <label class="file-btn secondary">
+          Upload .torrent
+          <input id="file-input" type="file" accept=".torrent" onchange="uploadTorrent(this.files[0])" />
+        </label>
+      </div>
+      <div id="drop-zone" class="drop-hint">
+        Drag and drop a <code>.torrent</code> file here to start immediately (skips metadata lookup)
+      </div>
+    </section>
+
+    <section class="controls-bar">
+      <div class="tabs" id="filter-tabs">
+        <button class="tab active" onclick="setFilter('all', this)">All</button>
+        <button class="tab" onclick="setFilter('active', this)">Active</button>
+        <button class="tab" onclick="setFilter('paused', this)">Paused</button>
+        <button class="tab" onclick="setFilter('done', this)">Completed</button>
+        <button class="tab" onclick="setFilter('error', this)">Errors</button>
+      </div>
+
+      <div class="settings-group">
+        <input id="search-input" type="search" placeholder="Filter by name..." oninput="renderList()" />
+        <label>Timeout (s): <input id="meta-timeout" type="number" min="5" max="3600" value="45" /></label>
+        <label>Upload cap:
+          <select id="ul-limit" onchange="setUploadLimit(this.value)">
+            <option value="0">Unlimited</option>
+            <option value="2097152">2 MB/s</option>
+            <option value="1048576">1 MB/s</option>
+            <option value="524288">512 KB/s</option>
+          </select>
+        </label>
+        <label style="cursor:pointer;">
+          <input id="delete-files-toggle" type="checkbox" />
+          <span>Delete files on Remove</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Size</th>
+            <th>Progress</th>
+            <th>Status</th>
+            <th>Peers</th>
+            <th>ETA</th>
+            <th>Down</th>
+            <th>Up</th>
+            <th style="text-align:right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="torrent-body">
+          <tr><td colspan="9" class="empty">No active torrents. Add a magnet link or .torrent file above.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    let isRefreshing = false;
+    let latestTorrents = [];
+    let currentFilter = 'all';
+
+    function fmtBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+      return (bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2) + ' ' + units[i];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll('#filter-tabs .tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderList();
+    }
+
+    async function loadInfo() {
+      try {
+        const [infoRes, limRes] = await Promise.all([fetch('/api/info'), fetch('/api/limits')]);
+        if (infoRes.ok) {
+          const info = await infoRes.json();
+          const dirEl = document.getElementById('stat-dir');
+          dirEl.textContent = info.download_dir;
+          dirEl.title = info.download_dir;
+        }
+        if (limRes.ok) {
+          const lim = await limRes.json();
+          document.getElementById('ul-limit').value = String(lim.upload_bps || 0);
+        }
+      } catch (_) {}
+    }
+
+    async function setUploadLimit(bpsStr) {
+      const val = parseInt(bpsStr, 10) || 0;
+      try {
+        const res = await fetch('/api/limits', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ upload_bps: val > 0 ? val : null, download_bps: null })
+        });
+        if (!res.ok) throw new Error('Failed to update upload cap');
+        showToast(val > 0 ? `Upload capped at ${fmtBytes(val)}/s` : 'Upload unlimited');
+      } catch (e) {
+        showToast('Error: ' + e.message);
+      }
+    }
+
+    async function addMagnet() {
+      const input = document.getElementById('magnet-input');
+      const btn = document.getElementById('add-btn');
+      const uri = input.value.trim();
+      if (!uri) return;
+      const timeoutEl = document.getElementById('meta-timeout');
+      const timeoutVal = Math.min(3600, Math.max(5, parseInt(timeoutEl.value, 10) || 45));
+      timeoutEl.value = String(timeoutVal);
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/torrents/magnet', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ uri, metadata_timeout_secs: timeoutVal })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Failed to add torrent');
+        input.value = '';
+        showToast(data.status === 'already_queued' ? 'Already fetching metadata' : 'Fetching metadata...');
+        await refresh();
+      } catch (e) {
+        showToast('Error: ' + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function uploadTorrent(file) {
+      if (!file) return;
+      const form = new FormData();
+      form.append('file', file);
+      try {
+        const res = await fetch('/api/torrents/upload', { method: 'POST', body: form });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Upload failed');
+        document.getElementById('file-input').value = '';
+        showToast('Added ' + file.name);
+        await refresh();
+      } catch (e) {
+        showToast('Error: ' + e.message);
+      }
+    }
+
+    async function action(id, kind) {
+      try {
+        const deleteFiles = document.getElementById('delete-files-toggle').checked;
+        const method = kind === 'delete' ? 'DELETE' : 'POST';
+        const url = kind === 'delete' ? `/api/torrents/${id}?delete_files=${deleteFiles}` : `/api/torrents/${id}/${kind}`;
+        const res = await fetch(url, { method });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || 'Action failed');
+        }
+        await refresh();
+      } catch (e) {
+        showToast('Error: ' + e.message);
+      }
+    }
+
+    function statusClass(state, finished) {
+      if (state === 'error') return 'status-error';
+      if (state === 'paused') return 'status-paused';
+      if (finished) return 'status-seeding';
+      return 'status-live';
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function matchesFilter(t) {
+      if (currentFilter === 'active') return t.state === 'live' && !t.finished || t.state === 'fetching metadata' || t.state === 'initializing';
+      if (currentFilter === 'paused') return t.state === 'paused';
+      if (currentFilter === 'done') return t.finished;
+      if (currentFilter === 'error') return t.state === 'error';
+      return true;
+    }
+
+    function renderList() {
+      const tbody = document.getElementById('torrent-body');
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      const filtered = latestTorrents.filter(t => matchesFilter(t) && (!query || t.name.toLowerCase().includes(query)));
+
+      if (!filtered.length) {
+        const msg = latestTorrents.length
+          ? 'No torrents match the current filter.'
+          : 'No active torrents. Add a magnet link or .torrent file above.';
+        tbody.innerHTML = `<tr><td colspan="9" class="empty">${msg}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(t => {
+        const pct = t.total_bytes > 0 ? Math.min(100, (t.progress_bytes / t.total_bytes) * 100) : 0;
+        const label = t.finished && t.state === 'live' ? 'seeding' : t.state;
+        const peersText = `${t.peers_live} (${t.peers_seeders}s) · ${t.peers_connecting}c / ${t.peers_seen}`;
+        const etaText = t.finished ? 'Done' : (t.eta || '—');
+        return `
+          <tr>
+            <td class="name-cell" title="${esc(t.name)}">
+              <div class="torrent-title">${esc(t.name)}</div>
+              ${t.error ? `<small class="error-msg">${esc(t.error)}</small>` : ''}
+            </td>
+            <td data-label="Size">${fmtBytes(t.total_bytes)}</td>
+            <td class="progress-td">
+              <div class="progress-box">
+                <div class="progress-track">
+                  <div class="progress-fill ${t.finished ? 'done' : ''}" style="width:${pct.toFixed(1)}%"></div>
+                </div>
+                <span class="pct-label">${pct.toFixed(1)}%</span>
+              </div>
+            </td>
+            <td data-label="Status"><span class="status-pill ${statusClass(t.state, t.finished)}" title="${esc(t.error || '')}">${esc(label)}</span></td>
+            <td data-label="Peers" title="live (seeders) · connecting / seen">${peersText}</td>
+            <td data-label="ETA">${esc(etaText)}</td>
+            <td data-label="Down">${fmtBytes(t.download_speed_bps)}/s</td>
+            <td data-label="Up">${fmtBytes(t.upload_speed_bps)}/s</td>
+            <td class="actions-td">
+              <div class="actions">
+                ${t.state === 'fetching metadata' || t.state === 'error'
+                  ? `<button class="sm danger" onclick="action(${t.id}, 'delete')">Cancel</button>`
+                  : `${t.state === 'paused'
+                      ? `<button class="sm secondary" onclick="action(${t.id}, 'resume')">Resume</button>`
+                      : `<button class="sm secondary" onclick="action(${t.id}, 'pause')">Pause</button>`}
+                     <button class="sm danger" onclick="action(${t.id}, 'delete')">Remove</button>`}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function refresh() {
+      if (isRefreshing) return;
+      isRefreshing = true;
+      try {
+        const res = await fetch('/api/torrents');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        latestTorrents = await res.json();
+
+        let totalDl = 0, totalUl = 0;
+        for (const t of latestTorrents) {
+          totalDl += t.download_speed_bps;
+          totalUl += t.upload_speed_bps;
+        }
+
+        renderList();
+        document.getElementById('stat-count').textContent = latestTorrents.length;
+        document.getElementById('stat-dl').textContent = fmtBytes(totalDl) + '/s';
+        document.getElementById('stat-ul').textContent = fmtBytes(totalUl) + '/s';
+
+        const pill = document.getElementById('conn-pill');
+        pill.style.color = 'var(--green)';
+        document.getElementById('conn-status').textContent = 'Connected';
+      } catch (e) {
+        const pill = document.getElementById('conn-pill');
+        pill.style.color = 'var(--red)';
+        document.getElementById('conn-status').textContent = 'Disconnected';
+      } finally {
+        isRefreshing = false;
+      }
+    }
+
+    const dropZone = document.getElementById('drop-zone');
+    ['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, e => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    }));
+    ['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+    }));
+    dropZone.addEventListener('drop', e => {
+      const file = e.dataTransfer.files[0];
+      if (file) uploadTorrent(file);
+    });
+
+    document.getElementById('magnet-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addMagnet();
+    });
+
+    loadInfo();
+    refresh();
+    setInterval(refresh, 1000);
+  </script>
+</body>
+</html>

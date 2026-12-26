@@ -1,0 +1,16 @@
+{
+  "name": "torrent-web-node",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Fast Node.js BitTorrent Web Client using WebTorrent and Express",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/server.test.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "webtorrent": "^3.0.21"
+  }
+}

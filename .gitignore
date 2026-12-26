@@ -1,0 +1,9 @@
+target/
+node_modules/
+downloads/
+.torrent-web-state/
+*.exe
+*.pdb
+*.mkv
+*.mp4
+*.torrent

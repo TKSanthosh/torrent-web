@@ -1,0 +1,8 @@
+target/
+downloads/
+.torrent-web-state/
+*.exe
+*.pdb
+*.mkv
+*.mp4
+*.torrent
