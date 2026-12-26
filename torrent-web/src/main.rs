@@ -445,7 +445,14 @@ fn default_trackers() -> HashSet<url::Url> {
         "udp://tracker.openbittorrent.com:6969/announce",
         "udp://open.demonii.com:1337/announce",
         "udp://tracker.dler.org:6969/announce",
+        "udp://explodie.org:6969/announce",
+        "udp://tracker.theoks.net:6969/announce",
+        "udp://tracker.qu.ax:6969/announce",
+        "udp://tracker.bittor.pw:1337/announce",
+        "udp://tracker-udp.gbitt.info:80/announce",
         "https://tracker.tamersunion.org:443/announce",
+        "https://tracker.moeblog.cn:443/announce",
+        "http://tracker.dler.com:6969/announce",
     ]
     .into_iter()
     .filter_map(|u| url::Url::parse(u).ok())
@@ -503,15 +510,15 @@ async fn main() -> anyhow::Result<()> {
         persistence: Some(SessionPersistenceConfig::Json {
             folder: Some(state_dir),
         }),
-        concurrent_init_limit: Some(4),
+        concurrent_init_limit: Some(8),
         runtime_worker_threads: Some(worker_threads),
-        peer_limit: Some(128),
+        peer_limit: Some(250),
         trackers: default_trackers(),
         connect: Some(ConnectionOptions {
             enable_tcp: true,
             proxy_url: None,
             peer_opts: Some(PeerConnectionOptions {
-                connect_timeout: Some(Duration::from_secs(4)),
+                connect_timeout: Some(Duration::from_secs(3)),
                 read_write_timeout: Some(Duration::from_secs(130)),
                 keep_alive_interval: Some(Duration::from_secs(30)),
                 max_request_window: Some(256),

@@ -45,7 +45,14 @@ var defaultTrackers = []string{
 	"udp://tracker.openbittorrent.com:6969/announce",
 	"udp://open.demonii.com:1337/announce",
 	"udp://tracker.dler.org:6969/announce",
+	"udp://explodie.org:6969/announce",
+	"udp://tracker.theoks.net:6969/announce",
+	"udp://tracker.qu.ax:6969/announce",
+	"udp://tracker.bittor.pw:1337/announce",
+	"udp://tracker-udp.gbitt.info:80/announce",
 	"https://tracker.tamersunion.org:443/announce",
+	"https://tracker.moeblog.cn:443/announce",
+	"http://tracker.dler.com:6969/announce",
 }
 
 type torrentEntry struct {
