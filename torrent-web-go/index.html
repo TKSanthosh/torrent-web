@@ -779,12 +779,15 @@
             <td class="num" data-label="Up">${fmtBytes(t.upload_speed_bps)}/s</td>
             <td class="actions-td">
               <div class="actions">
-                ${t.state === 'fetching metadata' || t.state === 'error'
-                  ? `<button class="sm danger" onclick="action(${t.id}, 'delete')">Cancel</button>`
-                  : `${t.state === 'paused'
-                      ? `<button class="sm secondary" onclick="action(${t.id}, 'resume')">Resume</button>`
-                      : `<button class="sm secondary" onclick="action(${t.id}, 'pause')">Pause</button>`}
-                     <button class="sm danger" onclick="action(${t.id}, 'delete')">Remove</button>`}
+                ${t.state === 'error'
+                  ? `<button class="sm" onclick="action(${t.id}, 'retry')">Retry</button>
+                     <button class="sm danger" onclick="action(${t.id}, 'delete')">Cancel</button>`
+                  : t.state === 'fetching metadata'
+                    ? `<button class="sm danger" onclick="action(${t.id}, 'delete')">Cancel</button>`
+                    : `${t.state === 'paused'
+                        ? `<button class="sm secondary" onclick="action(${t.id}, 'resume')">Resume</button>`
+                        : `<button class="sm secondary" onclick="action(${t.id}, 'pause')">Pause</button>`}
+                       <button class="sm danger" onclick="action(${t.id}, 'delete')">Remove</button>`}
               </div>
             </td>
           </tr>

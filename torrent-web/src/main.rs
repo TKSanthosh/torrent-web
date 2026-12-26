@@ -37,6 +37,7 @@ struct PendingTorrent {
     name: String,
     state: &'static str,
     error: Option<String>,
+    timeout_secs: u64,
     abort: tokio::task::AbortHandle,
 }
 
@@ -292,17 +293,47 @@ async fn add_magnet(
         .unwrap_or(DEFAULT_METADATA_TIMEOUT_SECS)
         .clamp(MIN_METADATA_TIMEOUT_SECS, MAX_METADATA_TIMEOUT_SECS);
 
-    let session = state.session.clone();
-    let pending = state.pending.clone();
-    let uri_for_task = uri.clone();
-    let handle = tokio::spawn(async move {
+    let handle = spawn_magnet_task(
+        state.session.clone(),
+        state.pending.clone(),
+        pending_id,
+        uri.clone(),
+        timeout_secs,
+    );
+
+    state.pending.write().await.insert(
+        pending_id,
+        PendingTorrent {
+            uri,
+            name: display_name,
+            state: "fetching metadata",
+            error: None,
+            timeout_secs,
+            abort: handle.abort_handle(),
+        },
+    );
+
+    Ok(Json(AddedResponse {
+        id: Some(pending_id),
+        status: "queued",
+    }))
+}
+
+fn spawn_magnet_task(
+    session: Arc<Session>,
+    pending: Arc<RwLock<HashMap<usize, PendingTorrent>>>,
+    pending_id: usize,
+    uri: String,
+    timeout_secs: u64,
+) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move {
         let opts = AddTorrentOptions {
             overwrite: true,
             ..Default::default()
         };
         let res = tokio::time::timeout(
             Duration::from_secs(timeout_secs),
-            session.add_torrent(AddTorrent::from_url(&uri_for_task), Some(opts)),
+            session.add_torrent(AddTorrent::from_url(&uri), Some(opts)),
         )
         .await;
 
@@ -325,23 +356,7 @@ async fn add_magnet(
                 }
             }
         }
-    });
-
-    state.pending.write().await.insert(
-        pending_id,
-        PendingTorrent {
-            uri,
-            name: display_name,
-            state: "fetching metadata",
-            error: None,
-            abort: handle.abort_handle(),
-        },
-    );
-
-    Ok(Json(AddedResponse {
-        id: Some(pending_id),
-        status: "queued",
-    }))
+    })
 }
 
 async fn upload_torrent(
@@ -416,6 +431,40 @@ async fn resume_torrent(
     Ok(StatusCode::NO_CONTENT)
 }
 
+async fn retry_torrent(
+    State(state): State<AppState>,
+    Path(id): Path<usize>,
+) -> Result<StatusCode, AppError> {
+    {
+        let mut guard = state.pending.write().await;
+        if let Some(entry) = guard.get_mut(&id) {
+            entry.abort.abort();
+            entry.state = "fetching metadata";
+            entry.error = None;
+            let handle = spawn_magnet_task(
+                state.session.clone(),
+                state.pending.clone(),
+                id,
+                entry.uri.clone(),
+                entry.timeout_secs,
+            );
+            entry.abort = handle.abort_handle();
+            return Ok(StatusCode::NO_CONTENT);
+        }
+    }
+
+    let handle = state
+        .session
+        .get(TorrentIdOrHash::Id(id))
+        .ok_or_else(|| AppError::not_found("torrent not found"))?;
+    state
+        .session
+        .unpause(&handle)
+        .await
+        .map_err(AppError::internal)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 async fn delete_torrent(
     State(state): State<AppState>,
     Path(id): Path<usize>,
@@ -469,6 +518,7 @@ fn build_router(state: AppState) -> Router {
         .route("/api/torrents/upload", post(upload_torrent))
         .route("/api/torrents/{id}/pause", post(pause_torrent))
         .route("/api/torrents/{id}/resume", post(resume_torrent))
+        .route("/api/torrents/{id}/retry", post(retry_torrent))
         .route("/api/torrents/{id}", delete(delete_torrent))
         .layer(DefaultBodyLimit::max(32 * 1024 * 1024))
         .layer(CorsLayer::permissive())
@@ -505,6 +555,17 @@ async fn main() -> anyhow::Result<()> {
         .map(|n| (n.get() * 2).max(16))
         .unwrap_or(16);
 
+    let listen_port: u16 = std::env::var("TORRENT_LISTEN_PORT")
+        .ok()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or_else(|| {
+            if std::net::TcpListener::bind(("0.0.0.0", 6881)).is_ok() {
+                6881
+            } else {
+                0
+            }
+        });
+
     let session_opts = SessionOptions {
         fastresume: true,
         persistence: Some(SessionPersistenceConfig::Json {
@@ -526,6 +587,7 @@ async fn main() -> anyhow::Result<()> {
         }),
         listen: Some(ListenerOptions {
             mode: ListenerMode::TcpAndUtp,
+            listen_addr: (std::net::Ipv6Addr::UNSPECIFIED, listen_port).into(),
             enable_upnp_port_forwarding: true,
             ..Default::default()
         }),

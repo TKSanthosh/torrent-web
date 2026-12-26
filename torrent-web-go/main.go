@@ -56,13 +56,14 @@ var defaultTrackers = []string{
 }
 
 type torrentEntry struct {
-	id         int
-	uri        string
-	name       string
-	t          *torrent.Torrent
-	paused     bool
-	errMsg     string
-	cancelMeta context.CancelFunc
+	id          int
+	uri         string
+	name        string
+	t           *torrent.Torrent
+	paused      bool
+	errMsg      string
+	timeoutSecs int
+	cancelMeta  context.CancelFunc
 
 	mu         sync.Mutex
 	lastSample time.Time
@@ -229,6 +230,7 @@ func (s *appServer) routes() http.Handler {
 	mux.HandleFunc("POST /api/torrents/upload", s.handleUpload)
 	mux.HandleFunc("POST /api/torrents/{id}/pause", s.handlePause)
 	mux.HandleFunc("POST /api/torrents/{id}/resume", s.handleResume)
+	mux.HandleFunc("POST /api/torrents/{id}/retry", s.handleRetry)
 	mux.HandleFunc("DELETE /api/torrents/{id}", s.handleDelete)
 	return mux
 }
@@ -436,10 +438,11 @@ func (s *appServer) handleAddMagnet(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeoutSecs)*time.Second)
 
 	entry := &torrentEntry{
-		id:         id,
-		uri:        uri,
-		name:       extractMagnetName(uri),
-		cancelMeta: cancel,
+		id:          id,
+		uri:         uri,
+		name:        extractMagnetName(uri),
+		timeoutSecs: timeoutSecs,
+		cancelMeta:  cancel,
 	}
 	s.entries[id] = entry
 	s.mu.Unlock()
@@ -603,6 +606,37 @@ func (s *appServer) handleResume(w http.ResponseWriter, r *http.Request) {
 		entry.paused = false
 	}
 	entry.mu.Unlock()
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *appServer) handleRetry(w http.ResponseWriter, r *http.Request) {
+	entry, ok := s.lookupEntry(w, r)
+	if !ok {
+		return
+	}
+	entry.mu.Lock()
+	entry.errMsg = ""
+	if entry.t != nil && entry.t.Info() != nil {
+		entry.t.AllowDataDownload()
+		entry.t.DownloadAll()
+		entry.paused = false
+		entry.mu.Unlock()
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if entry.cancelMeta != nil {
+		entry.cancelMeta()
+	}
+	timeoutSecs := entry.timeoutSecs
+	if timeoutSecs == 0 {
+		timeoutSecs = defaultMetadataTimeout
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeoutSecs)*time.Second)
+	entry.cancelMeta = cancel
+	uri := entry.uri
+	entry.mu.Unlock()
+
+	go s.resolveAndStart(entry, uri, timeoutSecs, ctx)
 	w.WriteHeader(http.StatusNoContent)
 }
 

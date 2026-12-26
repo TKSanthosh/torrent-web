@@ -25,6 +25,8 @@ export const DEFAULT_TRACKERS = [
   'https://tracker.tamersunion.org:443/announce',
   'https://tracker.moeblog.cn:443/announce',
   'http://tracker.dler.com:6969/announce',
+  'wss://tracker.openwebtorrent.com',
+  'wss://tracker.webtorrent.dev',
 ];
 
 export function isSupportedTorrentUri(uri) {
@@ -251,6 +253,7 @@ export function createTorrentServer({
       torrent: null,
       error: null,
       timer: null,
+      timeoutSecs,
       stateOverride: 'fetching metadata',
     };
     entries.set(id, entry);
@@ -311,6 +314,38 @@ export function createTorrentServer({
       return res.status(404).json({ error: 'torrent not found' });
     }
     entry.torrent.resume();
+    return res.status(204).end();
+  });
+
+  app.post('/api/torrents/:id/retry', (req, res) => {
+    const id = Number(req.params.id);
+    const entry = entries.get(id);
+    if (!entry) {
+      return res.status(404).json({ error: 'torrent not found' });
+    }
+    if (entry.timer) {
+      clearTimeout(entry.timer);
+      entry.timer = null;
+    }
+    entry.error = null;
+
+    if (entry.torrent && !entry.torrent.destroyed) {
+      entry.stateOverride = entry.torrent.ready ? null : 'fetching metadata';
+      entry.torrent.resume();
+      return res.status(204).end();
+    }
+
+    if (entry.uri.startsWith('upload:')) {
+      return res.status(400).json({ error: 're-upload the .torrent file to retry' });
+    }
+
+    entry.stateOverride = 'fetching metadata';
+    const timeoutMs = (entry.timeoutSecs || 45) * 1000;
+    const torrent = client.add(entry.uri, {
+      path: downloadDir,
+      announce: DEFAULT_TRACKERS,
+    });
+    attachEntryListeners(entry, torrent, timeoutMs);
     return res.status(204).end();
   });
 

@@ -8,6 +8,6 @@ if not exist "node_modules" (
     exit /b 1
   )
 )
-echo Starting TorrentWeb (Node.js) on http://localhost:3001 ...
-node server.js
+echo Starting TorrentWeb (Node.js) with auto-reload on http://localhost:3001 ...
+node --watch-path=server.js --watch-path=public server.js
 pause
