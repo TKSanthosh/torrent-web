@@ -25,6 +25,22 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { color-scheme: dark; }
+
+    /* Sleek dark custom scrollbars */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+    }
+    *::-webkit-scrollbar { width: 6px; height: 6px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+    }
+    *::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+    *::-webkit-scrollbar-corner { background: transparent; }
     body {
       font-family: var(--sans);
       background: var(--bg);
@@ -315,34 +331,45 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 18px;
-      overflow: auto;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      overscroll-behavior: contain;
     }
     table {
       width: 100%;
+      table-layout: fixed;
       border-collapse: collapse;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
     }
     thead th {
       position: sticky;
       top: 0;
       z-index: 5;
       text-align: left;
-      padding: 11px 14px;
+      padding: 10px 10px;
       color: var(--muted);
       font-weight: 500;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       border-bottom: 1px solid var(--border);
       background: var(--surface-2);
       white-space: nowrap;
     }
     td {
-      padding: 11px 14px;
+      padding: 10px 10px;
       border-bottom: 1px solid var(--border);
       vertical-align: middle;
     }
     tbody tr:last-child td { border-bottom: none; }
-    .num { font-variant-numeric: tabular-nums; font-size: 0.81rem; white-space: nowrap; color: #d1d1d6; }
-    .name-cell { max-width: 300px; }
+    .num { font-variant-numeric: tabular-nums; font-size: 0.78rem; white-space: nowrap; color: #d1d1d6; }
+    .name-cell { width: 25%; }
+    .col-size { width: 78px; }
+    .col-prog { width: 108px; }
+    .col-status { width: 76px; }
+    .col-peers { width: 110px; }
+    .col-eta { width: 70px; }
+    .col-speed { width: 84px; }
+    .col-actions { width: 162px; }
     .torrent-title {
       font-weight: 500;
       color: var(--text);
@@ -366,7 +393,7 @@
       white-space: normal;
     }
     .progress-box {
-      width: 118px;
+      width: 100%;
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -480,6 +507,7 @@
       <span>Torrents <strong id="stat-count">0</strong></span>
       <span>Peers <strong id="stat-peers">0</strong></span>
       <span>Upload <strong id="stat-ul">0 B/s</strong></span>
+      <button type="button" id="hdr-stop-ul" class="sm secondary" onclick="toggleStopUpload(!document.getElementById('stop-upload-toggle').checked)">Stop Upload</button>
       <span class="save-path" id="stat-dir" title="">...</span>
       <span id="conn-pill" class="conn-pill"><i></i><span id="conn-status">Connected</span></span>
     </div>
@@ -553,15 +581,15 @@
         <table>
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Size</th>
-              <th>Progress</th>
-              <th>Status</th>
-              <th>Peers</th>
-              <th>ETA</th>
-              <th>Down</th>
-              <th>Up</th>
-              <th style="text-align:right;">Actions</th>
+              <th class="name-cell">Name</th>
+              <th class="col-size">Size</th>
+              <th class="col-prog">Progress</th>
+              <th class="col-status">Status</th>
+              <th class="col-peers">Peers</th>
+              <th class="col-eta">ETA</th>
+              <th class="col-speed">Down</th>
+              <th class="col-speed">Up</th>
+              <th class="col-actions" style="text-align:right;">Actions</th>
             </tr>
           </thead>
           <tbody id="torrent-body">
@@ -656,8 +684,11 @@
           const lim = await limRes.json();
           const stopToggle = document.getElementById('stop-upload-toggle');
           const ulSelect = document.getElementById('ul-limit');
+          const hdrBtn = document.getElementById('hdr-stop-ul');
           stopToggle.checked = Boolean(lim.stop_upload);
           ulSelect.disabled = Boolean(lim.stop_upload);
+          hdrBtn.textContent = lim.stop_upload ? 'Resume Upload' : 'Stop Upload';
+          hdrBtn.className = lim.stop_upload ? 'sm danger' : 'sm secondary';
           if (!lim.stop_upload) {
             ulSelect.value = String(lim.upload_bps || 0);
           }
@@ -667,7 +698,12 @@
 
     async function toggleStopUpload(stopped) {
       const ulSelect = document.getElementById('ul-limit');
+      const stopToggle = document.getElementById('stop-upload-toggle');
+      const hdrBtn = document.getElementById('hdr-stop-ul');
+      stopToggle.checked = stopped;
       ulSelect.disabled = stopped;
+      hdrBtn.textContent = stopped ? 'Resume Upload' : 'Stop Upload';
+      hdrBtn.className = stopped ? 'sm danger' : 'sm secondary';
       const val = parseInt(ulSelect.value, 10) || 0;
       try {
         const res = await fetch('/api/limits', {
@@ -689,6 +725,9 @@
     async function setUploadLimit(bpsStr) {
       const val = parseInt(bpsStr, 10) || 0;
       document.getElementById('stop-upload-toggle').checked = false;
+      const hdrBtn = document.getElementById('hdr-stop-ul');
+      hdrBtn.textContent = 'Stop Upload';
+      hdrBtn.className = 'sm secondary';
       try {
         const res = await fetch('/api/limits', {
           method: 'POST',

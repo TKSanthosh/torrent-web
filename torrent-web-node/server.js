@@ -161,7 +161,7 @@ export function createTorrentServer({
   }
 
   app.get('/', (_req, res) => {
-    res.type('html').send(INDEX_HTML);
+    res.set('Cache-Control', 'no-store').type('html').send(INDEX_HTML);
   });
 
   app.get('/api/info', (_req, res) => {

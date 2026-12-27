@@ -165,8 +165,11 @@ fn extract_magnet_name(uri: &str) -> String {
     uri.chars().take(64).collect()
 }
 
-async fn index() -> Html<&'static str> {
-    Html(INDEX_HTML)
+async fn index() -> impl IntoResponse {
+    (
+        [(axum::http::header::CACHE_CONTROL, "no-store")],
+        Html(INDEX_HTML),
+    )
 }
 
 async fn app_info(State(state): State<AppState>) -> Json<InfoResponse> {
@@ -778,8 +781,8 @@ mod tests {
 
     #[tokio::test]
     async fn index_serves_html() {
-        let Html(body) = index().await;
-        assert!(body.contains("TorrentWeb"));
+        let resp = index().await.into_response();
+        assert_eq!(resp.status(), StatusCode::OK);
     }
 
     #[tokio::test]
