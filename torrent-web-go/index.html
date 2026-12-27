@@ -293,8 +293,26 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
+    }
+    .bulk-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sel-badge {
+      font-size: 0.76rem;
+      color: var(--blue-bright);
+      font-weight: 600;
+      padding: 0 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .col-chk { width: 32px; text-align: center; }
+    th.sortable { cursor: pointer; user-select: none; }
+    @media (hover: hover) {
+      th.sortable:hover { color: var(--text); }
     }
     .segmented {
       display: inline-flex;
@@ -362,14 +380,14 @@
     }
     tbody tr:last-child td { border-bottom: none; }
     .num { font-variant-numeric: tabular-nums; font-size: 0.76rem; white-space: nowrap; color: #d1d1d6; }
-    .name-cell { width: auto; min-width: 240px; }
+    .name-cell { width: auto; min-width: 220px; }
     .col-size { width: 72px; }
-    .col-prog { width: 92px; }
-    .col-status { width: 74px; }
-    .col-peers { width: 102px; }
-    .col-eta { width: 66px; }
-    .col-speed { width: 88px; }
-    .col-actions { width: 132px; }
+    .col-prog { width: 90px; }
+    .col-status { width: 72px; }
+    .col-peers { width: 98px; }
+    .col-eta { width: 64px; }
+    .col-speed { width: 86px; }
+    .col-actions { width: 128px; }
     .torrent-title {
       font-weight: 500;
       font-size: 0.82rem;
@@ -578,6 +596,18 @@
           <button class="seg-btn" onclick="setFilter('done', this)">Completed</button>
           <button class="seg-btn" onclick="setFilter('error', this)">Errors</button>
         </div>
+
+        <div class="bulk-bar">
+          <span id="sel-count" class="sel-badge" style="display:none;">0 selected</span>
+          <button type="button" id="btn-pause-sel" class="sm secondary" style="display:none;" onclick="bulkAction('selected', 'pause')">Pause Sel</button>
+          <button type="button" id="btn-resume-sel" class="sm secondary" style="display:none;" onclick="bulkAction('selected', 'resume')">Resume Sel</button>
+          <button type="button" id="btn-remove-sel" class="sm danger" style="display:none;" onclick="bulkAction('selected', 'delete')">Remove Sel</button>
+          <button type="button" class="sm secondary" onclick="bulkAction('all', 'pause')">Pause All</button>
+          <button type="button" class="sm secondary" onclick="bulkAction('all', 'resume')">Resume All</button>
+          <button type="button" class="sm secondary" onclick="clearCompleted()">Clear Done</button>
+          <button type="button" id="btn-remove-all" class="sm danger" onclick="confirmRemoveAll()">Remove All</button>
+        </div>
+
         <input id="search-input" type="search" placeholder="Search transfers" oninput="renderList()" />
       </div>
 
@@ -585,19 +615,20 @@
         <table>
           <thead>
             <tr>
-              <th class="name-cell">Name</th>
-              <th class="col-size">Size</th>
-              <th class="col-prog">Progress</th>
-              <th class="col-status">Status</th>
+              <th class="col-chk"><input id="select-all" type="checkbox" title="Select all visible" onchange="toggleSelectAll(this.checked)" /></th>
+              <th class="name-cell sortable" onclick="setSort('name')">Name <span id="sort-name"></span></th>
+              <th class="col-size sortable" onclick="setSort('size')">Size <span id="sort-size"></span></th>
+              <th class="col-prog sortable" onclick="setSort('progress')">Progress <span id="sort-progress"></span></th>
+              <th class="col-status sortable" onclick="setSort('status')">Status <span id="sort-status"></span></th>
               <th class="col-peers">Peers</th>
               <th class="col-eta">ETA</th>
-              <th class="col-speed">Down</th>
-              <th class="col-speed">Up</th>
+              <th class="col-speed sortable" onclick="setSort('down')">Down <span id="sort-down"></span></th>
+              <th class="col-speed sortable" onclick="setSort('up')">Up <span id="sort-up"></span></th>
               <th class="col-actions" style="text-align:right;">Actions</th>
             </tr>
           </thead>
           <tbody id="torrent-body">
-            <tr><td colspan="9" class="empty">No active transfers. Add a magnet link or drop a .torrent file.</td></tr>
+            <tr><td colspan="10" class="empty">No active transfers. Add a magnet link or drop a .torrent file.</td></tr>
           </tbody>
         </table>
       </div>
@@ -610,6 +641,10 @@
     let isRefreshing = false;
     let latestTorrents = [];
     let currentFilter = 'all';
+    let sortKey = 'id';
+    let sortAsc = true;
+    const selectedIds = new Set();
+    let removeAllArmedTimer = null;
     const dlHistory = new Array(48).fill(0);
     let peakDl = 0;
 
@@ -673,6 +708,119 @@
       document.querySelectorAll('#filter-tabs .seg-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       renderList();
+    }
+
+    function setSort(key) {
+      if (sortKey === key) {
+        sortAsc = !sortAsc;
+      } else {
+        sortKey = key;
+        sortAsc = key === 'name' || key === 'status';
+      }
+      ['name', 'size', 'progress', 'status', 'down', 'up'].forEach(k => {
+        const el = document.getElementById(`sort-${k}`);
+        if (el) el.textContent = k === sortKey ? (sortAsc ? '▲' : '▼') : '';
+      });
+      renderList();
+    }
+
+    function toggleSelect(id, checked) {
+      if (checked) selectedIds.add(id);
+      else selectedIds.delete(id);
+      updateBulkBar();
+    }
+
+    function toggleSelectAll(checked) {
+      const visible = getFilteredSorted();
+      for (const t of visible) {
+        if (checked) selectedIds.add(t.id);
+        else selectedIds.delete(t.id);
+      }
+      renderList();
+    }
+
+    function updateBulkBar() {
+      const count = selectedIds.size;
+      const show = count > 0 ? 'inline-flex' : 'none';
+      const badge = document.getElementById('sel-count');
+      badge.style.display = count > 0 ? 'inline-block' : 'none';
+      badge.textContent = `${count} selected`;
+      document.getElementById('btn-pause-sel').style.display = show;
+      document.getElementById('btn-resume-sel').style.display = show;
+      document.getElementById('btn-remove-sel').style.display = show;
+
+      const visible = getFilteredSorted();
+      const allChk = document.getElementById('select-all');
+      if (allChk) {
+        allChk.checked = visible.length > 0 && visible.every(t => selectedIds.has(t.id));
+        allChk.indeterminate = !allChk.checked && visible.some(t => selectedIds.has(t.id));
+      }
+    }
+
+    async function runTorrentAction(id, kind) {
+      const deleteFiles = document.getElementById('delete-files-toggle').checked;
+      const method = kind === 'delete' ? 'DELETE' : 'POST';
+      const url = kind === 'delete' ? `/api/torrents/${id}?delete_files=${deleteFiles}` : `/api/torrents/${id}/${kind}`;
+      const res = await fetch(url, { method });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Action failed');
+      }
+    }
+
+    async function bulkAction(scope, kind) {
+      const targets = scope === 'selected'
+        ? latestTorrents.filter(t => selectedIds.has(t.id))
+        : getFilteredSorted();
+      if (!targets.length) return;
+
+      const actionable = targets.filter(t => {
+        if (kind === 'pause') return t.state === 'live' || t.state === 'initializing';
+        if (kind === 'resume') return t.state === 'paused';
+        return true;
+      });
+      if (!actionable.length) {
+        showToast(`No matching torrents to ${kind}`);
+        return;
+      }
+
+      const results = await Promise.allSettled(actionable.map(t => runTorrentAction(t.id, kind)));
+      const okCount = results.filter(r => r.status === 'fulfilled').length;
+      if (kind === 'delete') {
+        actionable.forEach(t => selectedIds.delete(t.id));
+      }
+      showToast(`${kind === 'delete' ? 'Removed' : kind === 'pause' ? 'Paused' : 'Resumed'} ${okCount} torrent(s)`);
+      await refresh();
+    }
+
+    async function clearCompleted() {
+      const done = latestTorrents.filter(t => t.finished);
+      if (!done.length) {
+        showToast('No completed torrents to clear');
+        return;
+      }
+      await Promise.allSettled(done.map(t => runTorrentAction(t.id, 'delete')));
+      done.forEach(t => selectedIds.delete(t.id));
+      showToast(`Cleared ${done.length} completed torrent(s)`);
+      await refresh();
+    }
+
+    function confirmRemoveAll() {
+      const btn = document.getElementById('btn-remove-all');
+      if (!latestTorrents.length) return;
+      if (btn.dataset.armed === '1') {
+        clearTimeout(removeAllArmedTimer);
+        btn.dataset.armed = '0';
+        btn.textContent = 'Remove All';
+        bulkAction('all', 'delete');
+        return;
+      }
+      btn.dataset.armed = '1';
+      btn.textContent = 'Confirm Remove?';
+      removeAllArmedTimer = setTimeout(() => {
+        btn.dataset.armed = '0';
+        btn.textContent = 'Remove All';
+      }, 3000);
     }
 
     async function loadInfo() {
@@ -835,16 +983,36 @@
       return true;
     }
 
-    function renderList() {
-      const tbody = document.getElementById('torrent-body');
+    function getFilteredSorted() {
       const query = document.getElementById('search-input').value.trim().toLowerCase();
       const filtered = latestTorrents.filter(t => matchesFilter(t) && (!query || t.name.toLowerCase().includes(query)));
+      filtered.sort((a, b) => {
+        let cmp = 0;
+        if (sortKey === 'name') cmp = a.name.localeCompare(b.name);
+        else if (sortKey === 'size') cmp = a.total_bytes - b.total_bytes;
+        else if (sortKey === 'progress') {
+          const pa = a.total_bytes > 0 ? a.progress_bytes / a.total_bytes : 0;
+          const pb = b.total_bytes > 0 ? b.progress_bytes / b.total_bytes : 0;
+          cmp = pa - pb;
+        } else if (sortKey === 'status') cmp = a.state.localeCompare(b.state);
+        else if (sortKey === 'down') cmp = a.download_speed_bps - b.download_speed_bps;
+        else if (sortKey === 'up') cmp = a.upload_speed_bps - b.upload_speed_bps;
+        else cmp = a.id - b.id;
+        return sortAsc ? cmp : -cmp;
+      });
+      return filtered;
+    }
+
+    function renderList() {
+      const tbody = document.getElementById('torrent-body');
+      const filtered = getFilteredSorted();
 
       if (!filtered.length) {
         const msg = latestTorrents.length
           ? 'No transfers match the current filter.'
           : 'No active transfers. Add a magnet link or drop a .torrent file.';
-        tbody.innerHTML = `<tr><td colspan="9" class="empty">${msg}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="empty">${msg}</td></tr>`;
+        updateBulkBar();
         return;
       }
 
@@ -854,8 +1022,10 @@
         const peersText = `${t.peers_live} (${t.peers_seeders}s) / ${t.peers_seen}`;
         const etaText = t.finished ? 'Done' : (t.eta || '—');
         const canPlay = t.total_bytes > 0 && t.state !== 'error';
+        const checked = selectedIds.has(t.id) ? 'checked' : '';
         return `
           <tr>
+            <td class="col-chk"><input type="checkbox" ${checked} onchange="toggleSelect(${t.id}, this.checked)" /></td>
             <td class="name-cell" title="${esc(t.name)}">
               ${canPlay
                 ? `<a href="#" class="torrent-title playable" title="Click to open in VLC" onclick="event.preventDefault(); openInVlc(${t.id})">${esc(t.name)}</a>`
@@ -901,6 +1071,10 @@
         const res = await fetch('/api/torrents');
         if (!res.ok) throw new Error('HTTP ' + res.status);
         latestTorrents = await res.json();
+        const activeIds = new Set(latestTorrents.map(t => t.id));
+        for (const id of Array.from(selectedIds)) {
+          if (!activeIds.has(id)) selectedIds.delete(id);
+        }
 
         let totalDl = 0, totalUl = 0, totalPeers = 0, totalSeeders = 0;
         for (const t of latestTorrents) {
@@ -916,6 +1090,7 @@
         drawSparkline();
 
         renderList();
+        updateBulkBar();
         document.getElementById('stat-count').textContent = latestTorrents.length;
         document.getElementById('stat-peers').textContent = totalPeers;
         document.getElementById('stat-dl').textContent = fmtBytes(totalDl) + '/s';
