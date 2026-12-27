@@ -85,6 +85,7 @@ type appServer struct {
 	nextID      atomic.Int64
 	dlLimitBps  *uint32
 	ulLimitBps  *uint32
+	stopUpload  bool
 }
 
 type errorBody struct {
@@ -99,6 +100,7 @@ type infoResponse struct {
 type limitsPayload struct {
 	DownloadBps *uint32 `json:"download_bps"`
 	UploadBps   *uint32 `json:"upload_bps"`
+	StopUpload  bool    `json:"stop_upload"`
 }
 
 type magnetRequest struct {
@@ -246,7 +248,7 @@ func (s *appServer) handleInfo(w http.ResponseWriter, _ *http.Request) {
 
 func (s *appServer) handleGetLimits(w http.ResponseWriter, _ *http.Request) {
 	s.mu.RLock()
-	resp := limitsPayload{DownloadBps: s.dlLimitBps, UploadBps: s.ulLimitBps}
+	resp := limitsPayload{DownloadBps: s.dlLimitBps, UploadBps: s.ulLimitBps, StopUpload: s.stopUpload}
 	s.mu.RUnlock()
 	writeJSON(w, http.StatusOK, resp)
 }
@@ -288,6 +290,18 @@ func (s *appServer) handleSetLimits(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	s.dlLimitBps = payload.DownloadBps
 	s.ulLimitBps = payload.UploadBps
+	s.stopUpload = payload.StopUpload
+	for _, entry := range s.entries {
+		entry.mu.Lock()
+		if entry.t != nil {
+			if payload.StopUpload {
+				entry.t.DisallowDataUpload()
+			} else {
+				entry.t.AllowDataUpload()
+			}
+		}
+		entry.mu.Unlock()
+	}
 	s.mu.Unlock()
 
 	writeJSON(w, http.StatusOK, payload)
@@ -502,6 +516,12 @@ func (s *appServer) resolveAndStart(entry *torrentEntry, uri string, timeoutSecs
 
 	select {
 	case <-t.GotInfo():
+		s.mu.RLock()
+		stopUl := s.stopUpload
+		s.mu.RUnlock()
+		if stopUl {
+			t.DisallowDataUpload()
+		}
 		t.DownloadAll()
 	case <-ctx.Done():
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {

@@ -114,7 +114,7 @@ export function createTorrentServer({
   let nextId = 1;
   /** @type {Map<number, { id: number, uri: string, name: string, torrent: any, error: string | null, timer: NodeJS.Timeout | null, stateOverride: string | null }>} */
   const entries = new Map();
-  let currentLimits = { download_bps: null, upload_bps: null };
+  let currentLimits = { download_bps: null, upload_bps: null, stop_upload: false };
 
   function findByUri(uri) {
     for (const entry of entries.values()) {
@@ -177,10 +177,15 @@ export function createTorrentServer({
 
   app.post('/api/limits', (req, res) => {
     const dl = Number(req.body?.download_bps) > 0 ? Math.floor(Number(req.body.download_bps)) : null;
-    const ul = Number(req.body?.upload_bps) > 0 ? Math.floor(Number(req.body.upload_bps)) : null;
+    const stopUpload = Boolean(req.body?.stop_upload);
+    const ul = stopUpload
+      ? 0
+      : Number(req.body?.upload_bps) > 0
+        ? Math.floor(Number(req.body.upload_bps))
+        : null;
     client.throttleDownload(dl ?? -1);
-    client.throttleUpload(ul ?? -1);
-    currentLimits = { download_bps: dl, upload_bps: ul };
+    client.throttleUpload(ul === null ? -1 : ul);
+    currentLimits = { download_bps: dl, upload_bps: ul, stop_upload: stopUpload };
     res.json(currentLimits);
   });
 

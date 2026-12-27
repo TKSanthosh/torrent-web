@@ -523,8 +523,13 @@
             <option value="2097152">2 MB/s</option>
             <option value="1048576">1 MB/s</option>
             <option value="524288">512 KB/s</option>
+            <option value="131072">128 KB/s</option>
           </select>
         </div>
+        <label class="setting-row" style="cursor:pointer;">
+          <span>Stop upload only</span>
+          <input id="stop-upload-toggle" type="checkbox" onchange="toggleStopUpload(this.checked)" />
+        </label>
         <label class="setting-row" style="cursor:pointer;">
           <span>Delete files on Remove</span>
           <input id="delete-files-toggle" type="checkbox" />
@@ -649,18 +654,46 @@
         }
         if (limRes.ok) {
           const lim = await limRes.json();
-          document.getElementById('ul-limit').value = String(lim.upload_bps || 0);
+          const stopToggle = document.getElementById('stop-upload-toggle');
+          const ulSelect = document.getElementById('ul-limit');
+          stopToggle.checked = Boolean(lim.stop_upload);
+          ulSelect.disabled = Boolean(lim.stop_upload);
+          if (!lim.stop_upload) {
+            ulSelect.value = String(lim.upload_bps || 0);
+          }
         }
       } catch (_) {}
     }
 
-    async function setUploadLimit(bpsStr) {
-      const val = parseInt(bpsStr, 10) || 0;
+    async function toggleStopUpload(stopped) {
+      const ulSelect = document.getElementById('ul-limit');
+      ulSelect.disabled = stopped;
+      const val = parseInt(ulSelect.value, 10) || 0;
       try {
         const res = await fetch('/api/limits', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ upload_bps: val > 0 ? val : null, download_bps: null })
+          body: JSON.stringify({
+            stop_upload: stopped,
+            upload_bps: stopped ? null : (val > 0 ? val : null),
+            download_bps: null
+          })
+        });
+        if (!res.ok) throw new Error('Failed to update upload setting');
+        showToast(stopped ? 'Upload stopped (download unaffected)' : (val > 0 ? `Upload capped at ${fmtBytes(val)}/s` : 'Upload unlimited'));
+      } catch (e) {
+        showToast('Error: ' + e.message);
+      }
+    }
+
+    async function setUploadLimit(bpsStr) {
+      const val = parseInt(bpsStr, 10) || 0;
+      document.getElementById('stop-upload-toggle').checked = false;
+      try {
+        const res = await fetch('/api/limits', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ stop_upload: false, upload_bps: val > 0 ? val : null, download_bps: null })
         });
         if (!res.ok) throw new Error('Failed to update upload cap');
         showToast(val > 0 ? `Upload capped at ${fmtBytes(val)}/s` : 'Upload unlimited');

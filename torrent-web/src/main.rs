@@ -92,13 +92,18 @@ struct DeleteQuery {
 struct LimitsRequest {
     download_bps: Option<u32>,
     upload_bps: Option<u32>,
+    #[serde(default)]
+    stop_upload: bool,
 }
 
 #[derive(Serialize)]
 struct LimitsResponse {
     download_bps: Option<u32>,
     upload_bps: Option<u32>,
+    stop_upload: bool,
 }
+
+const MIN_SAFE_RATELIMIT_BPS: u32 = 16_384;
 
 #[derive(Serialize)]
 struct InfoResponse {
@@ -172,9 +177,11 @@ async fn app_info(State(state): State<AppState>) -> Json<InfoResponse> {
 }
 
 async fn get_limits(State(state): State<AppState>) -> Json<LimitsResponse> {
+    let ul = state.session.ratelimits.get_upload_bps().map(|v| v.get());
     Json(LimitsResponse {
         download_bps: state.session.ratelimits.get_download_bps().map(|v| v.get()),
-        upload_bps: state.session.ratelimits.get_upload_bps().map(|v| v.get()),
+        upload_bps: ul,
+        stop_upload: ul == Some(MIN_SAFE_RATELIMIT_BPS),
     })
 }
 
@@ -182,13 +189,24 @@ async fn set_limits(
     State(state): State<AppState>,
     Json(payload): Json<LimitsRequest>,
 ) -> Json<LimitsResponse> {
-    let dl = payload.download_bps.and_then(NonZeroU32::new);
-    let ul = payload.upload_bps.and_then(NonZeroU32::new);
+    let dl = payload
+        .download_bps
+        .map(|v| v.max(MIN_SAFE_RATELIMIT_BPS))
+        .and_then(NonZeroU32::new);
+    let ul = if payload.stop_upload {
+        NonZeroU32::new(MIN_SAFE_RATELIMIT_BPS)
+    } else {
+        payload
+            .upload_bps
+            .map(|v| v.max(MIN_SAFE_RATELIMIT_BPS))
+            .and_then(NonZeroU32::new)
+    };
     state.session.ratelimits.set_download_bps(dl);
     state.session.ratelimits.set_upload_bps(ul);
     Json(LimitsResponse {
         download_bps: dl.map(|v| v.get()),
         upload_bps: ul.map(|v| v.get()),
+        stop_upload: payload.stop_upload,
     })
 }
 
