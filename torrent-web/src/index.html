@@ -369,7 +369,7 @@
     .col-peers { width: 110px; }
     .col-eta { width: 70px; }
     .col-speed { width: 84px; }
-    .col-actions { width: 162px; }
+    .col-actions { width: 122px; }
     .torrent-title {
       font-weight: 500;
       color: var(--text);
@@ -874,7 +874,6 @@
             <td class="num" data-label="Up">${fmtBytes(t.upload_speed_bps)}/s</td>
             <td class="actions-td">
               <div class="actions">
-                ${canPlay ? `<button class="sm secondary" title="Open in VLC" onclick="openInVlc(${t.id})">VLC</button>` : ''}
                 ${t.state === 'error'
                   ? `<button class="sm" onclick="action(${t.id}, 'retry')">Retry</button>
                      <button class="sm danger" onclick="action(${t.id}, 'delete')">Cancel</button>`
